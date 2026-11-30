@@ -572,7 +572,7 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   className="transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Start voice call (coming soon)"
+                  aria-label="Start voice call"
                   title="Start voice call (coming soon)"
                   disabled
                 >
@@ -581,7 +581,7 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   className="transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Start video call (coming soon)"
+                  aria-label="Start video call"
                   title="Start video call (coming soon)"
                   disabled
                 >
@@ -590,7 +590,7 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   className="transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="View conversation info (coming soon)"
+                  aria-label="View conversation info"
                   title="View conversation info (coming soon)"
                   disabled
                 >
@@ -599,8 +599,8 @@ export default function MessagesPage() {
                 <button
                   type="button"
                   className="transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-                  aria-label="Open conversation menu (coming soon)"
-                  title="Open conversation menu (coming soon)"
+                  aria-label="Open conversation actions"
+                  title="Open conversation actions (coming soon)"
                   disabled
                 >
                   <MoreVertical className="w-5 h-5" aria-hidden="true" />
