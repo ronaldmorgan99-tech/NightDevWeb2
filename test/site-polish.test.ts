@@ -112,3 +112,16 @@ test('Forums nav item is no longer highlighted on Home', () => {
   assert.match(layout, /if \(path === '\/'\) return location\.pathname === '\/';/);
   assert.doesNotMatch(layout, /return location\.pathname === '\/' \|\| location\.pathname\.startsWith\('\/forums'\)/);
 });
+
+test('register password minimum is 8 on both API entry points and the register form; login stays min(1)', () => {
+  const api = read('../api/[...path].ts');
+  const server = read('../server.ts');
+  const registerPage = read('../src/pages/RegisterPage.tsx');
+
+  assert.match(api, /const authRegisterSchema = z\.object\(\{[\s\S]*?password: z\.string\(\)\.min\(8\)\.max\(128\)/);
+  assert.match(server, /const authRegisterSchema = z\.object\(\{[\s\S]*?password: z\.string\(\)\.min\(8\)\.max\(128\)/);
+  assert.match(api, /const authLoginSchema = z\.object\(\{[\s\S]*?password: z\.string\(\)\.min\(1\)\.max\(128\)/);
+  assert.match(server, /const authLoginSchema = z\.object\(\{[\s\S]*?password: z\.string\(\)\.min\(1\)\.max\(128\)/);
+  assert.match(registerPage, /type="password"[\s\S]*?minLength=\{8\}/);
+  assert.doesNotMatch(api, /password: z\.string\(\)\.min\(6\)/);
+});

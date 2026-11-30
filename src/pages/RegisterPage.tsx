@@ -93,6 +93,7 @@ export default function RegisterPage() {
               <input
                 type="password"
                 required
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-cyber-black border border-white/10 rounded-xl py-4 pl-12 pr-4 text-zinc-300 focus:outline-none focus:border-neon-cyan/50 transition-all font-medium"
