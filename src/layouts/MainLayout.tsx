@@ -171,6 +171,12 @@ const MainLayout: React.FC = () => {
 
   const discordLink = "https://discord.gg/5q5Uem3Nuz";
   const youtubeSearchLink = "https://www.youtube.com/results?search_query=NightRespawn";
+  const DEFAULT_X_ACCOUNT_URL = "https://x.com/ronaldmorg69897";
+  const xAccountUrl =
+    siteSettings?.x_account_url &&
+    !/^(https?:\/\/)?(www\.)?(x|twitter)\.com\/NightRespawn\/?$/i.test(siteSettings.x_account_url)
+      ? siteSettings.x_account_url
+      : DEFAULT_X_ACCOUNT_URL;
   const isStudioDiscoverable = isStudioDiscoverableFlag(import.meta.env.VITE_ENABLE_STUDIO);
   const isForumsLandingPage = location.pathname === '/' || location.pathname === '/forums';
 
@@ -833,7 +839,7 @@ const MainLayout: React.FC = () => {
               </p>
               <div className="flex gap-4 mt-8">
                 <a 
-                  href={siteSettings?.x_account_url || "https://x.com/NightRespawn"} 
+                  href={xAccountUrl} 
                   target="_blank" 
                   rel="noopener noreferrer"
                   className="w-10 h-10 bg-white/5 rounded-lg flex items-center justify-center text-zinc-500 hover:text-neon-cyan hover:bg-neon-cyan/10 transition-all border border-white/5"
