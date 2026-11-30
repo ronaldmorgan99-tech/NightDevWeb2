@@ -136,7 +136,7 @@ const authLoginSchema = z.object({
 const authRegisterSchema = z.object({
   username: z.string().trim().min(3).max(32),
   email: z.string().trim().email(),
-  password: z.string().min(6).max(128)
+  password: z.string().min(8).max(128)
 });
 const threadCreateSchema = z.object({
   forum_id: z.coerce.number().int().positive(),
