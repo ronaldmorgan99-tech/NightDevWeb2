@@ -59,6 +59,12 @@ const SupportPage: React.FC = () => {
     queryKey: ['site-settings'],
     queryFn: () => apiJson<Record<string, string>>('/api/settings')
   });
+  const DEFAULT_X_ACCOUNT_URL = "https://x.com/ronaldmorg69897";
+  const xAccountUrl =
+    siteSettings?.x_account_url &&
+    !/^(https?:\/\/)?(www\.)?(x|twitter)\.com\/NightRespawn\/?$/i.test(siteSettings.x_account_url)
+      ? siteSettings.x_account_url
+      : DEFAULT_X_ACCOUNT_URL;
 
   const { data: tickets, isLoading: isLoadingTickets } = useQuery<SupportTicket[]>({
     queryKey: ['user-tickets'],
@@ -152,7 +158,7 @@ const SupportPage: React.FC = () => {
             </div>
           </div>
           <a 
-            href={siteSettings?.x_account_url || "https://x.com/NightRespawn"} 
+            href={xAccountUrl} 
             target="_blank" 
             rel="noopener noreferrer"
             className="w-full py-4 bg-white/5 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-white hover:border-neon-cyan/50 hover:bg-neon-cyan/5 transition-all flex items-center justify-center gap-3"

@@ -65,7 +65,7 @@ const AdminIntegrationsPage: React.FC = () => {
       color: 'text-neon-cyan',
       items: [
         { key: 'discord_webhook_url', label: 'Discord Webhook URL', placeholder: 'https://discord.com/api/webhooks/...', type: 'password' },
-        { key: 'x_account_url', label: 'X Account Link', placeholder: 'https://x.com/NightRespawn', type: 'text' },
+        { key: 'x_account_url', label: 'X Account Link', placeholder: 'https://x.com/ronaldmorg69897', type: 'text' },
       ]
     },
     {
