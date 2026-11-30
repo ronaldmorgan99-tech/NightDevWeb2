@@ -135,7 +135,7 @@ Forums additionally enforce a `min_role_to_thread` per forum.
 - **Purpose:** user support · policy disclosure · rule enforcement · legal compliance. Present and functional. Support/contact **content is visible to signed-out visitors**; opening or reviewing tickets requires sign-in (PR #240).
 
 ### 8. External integrations
-- **Discord** (`/discord`) — guild `1480660543869161562`, invite `discord.gg/3axtkUBN`.
+- **Discord** (`/discord`) — guild `1577060565275123734`, invite `discord.gg/5q5Uem3Nuz`.
 - **Admin-configurable adapters:** Discord webhooks · X · Steam API · Twitch API · network-servers JSON feeds.
 
 **Maturity:** Mixed — config storage works. `steam_api_key` is now consumed for live server status (PR #245). `network_servers` JSON and Twitch are not yet consumed by the public Servers page; NightRespawnPilot comes from env vars.

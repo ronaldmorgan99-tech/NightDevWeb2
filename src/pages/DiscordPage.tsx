@@ -10,8 +10,8 @@ const DiscordIcon = ({ className }: { className?: string }) => (
 );
 
 export default function DiscordPage() {
-  const discordLink = "https://discord.gg/3axtkUBN";
-  const discordGuildId = "1480660543869161562";
+  const discordLink = "https://discord.gg/5q5Uem3Nuz";
+  const discordGuildId = "1577060565275123734";
   const discordWidgetUrl = `https://discord.com/widget?id=${discordGuildId}&theme=dark`;
   const { data: communityStats, isLoading, isError } = useQuery<{ users: number }>({
     queryKey: ['community-stats'],

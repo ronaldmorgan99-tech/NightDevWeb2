@@ -169,7 +169,7 @@ const MainLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  const discordLink = "https://discord.gg/3axtkUBN";
+  const discordLink = "https://discord.gg/5q5Uem3Nuz";
   const youtubeSearchLink = "https://www.youtube.com/results?search_query=NightRespawn";
   const isStudioDiscoverable = isStudioDiscoverableFlag(import.meta.env.VITE_ENABLE_STUDIO);
   const isForumsLandingPage = location.pathname === '/' || location.pathname === '/forums';
