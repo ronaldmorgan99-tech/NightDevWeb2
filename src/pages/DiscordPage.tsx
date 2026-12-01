@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Users, Zap, Shield, Globe, ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
+import DiscordWidget from '../components/DiscordWidget';
 
 const DiscordIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -11,8 +12,6 @@ const DiscordIcon = ({ className }: { className?: string }) => (
 
 export default function DiscordPage() {
   const discordLink = "https://discord.gg/5q5Uem3Nuz";
-  const discordGuildId = "1577060565275123734";
-  const discordWidgetUrl = `https://discord.com/widget?id=${discordGuildId}&theme=dark`;
   const { data: communityStats, isLoading, isError } = useQuery<{ users: number }>({
     queryKey: ['community-stats'],
     queryFn: async () => {
@@ -128,30 +127,10 @@ export default function DiscordPage() {
             <Zap className="w-4 h-4" />
             DISCORD WIDGET
           </h2>
-          <div className="rounded-2xl overflow-hidden border border-white/10 bg-cyber-black/40">
-            <iframe
-              src={discordWidgetUrl}
-              width="100%"
-              height="420"
-              title="NightDev Discord Widget"
-              allowTransparency={true}
-              frameBorder="0"
-              sandbox="allow-popups allow-popups-to-escape-sandbox allow-same-origin allow-scripts"
-            />
-          </div>
+          <DiscordWidget />
           <p className="mt-4 text-[10px] text-zinc-500 uppercase tracking-widest font-bold">
             Can&apos;t see the embed? Open Discord directly using the join button above.
           </p>
-          <div className="mt-3">
-            <a
-              href={discordWidgetUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-[10px] text-neon-cyan uppercase tracking-widest font-bold hover:text-neon-purple transition-colors"
-            >
-              Open widget in a new tab
-            </a>
-          </div>
         </div>
       </div>
     </div>
