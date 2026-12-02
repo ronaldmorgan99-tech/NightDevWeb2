@@ -77,8 +77,14 @@ const MembersPage: React.FC = () => {
               <div className="absolute inset-0 bg-neon-cyan/5 opacity-0 group-hover:opacity-100 transition-opacity" />
             </Link>
             
-            <h3 className="text-xl font-black text-white mb-2 italic tracking-tighter uppercase group-hover:text-neon-cyan transition-colors break-all">
-              <Link to={`/profile/${member.id}`}>{getUserDisplayName(member)}</Link>
+            <h3 className="min-w-0 text-xl font-black text-white mb-2 italic tracking-tighter uppercase group-hover:text-neon-cyan transition-colors">
+              <Link
+                to={`/profile/${member.id}`}
+                title={getUserDisplayName(member)}
+                className="block truncate"
+              >
+                {getUserDisplayName(member)}
+              </Link>
             </h3>
 
             <div className={`inline-flex items-center gap-2 text-[8px] uppercase tracking-[0.3em] font-black px-3 py-1 rounded-lg mb-8 border ${
@@ -92,15 +98,15 @@ const MembersPage: React.FC = () => {
             </div>
 
             <div className="space-y-4 pt-8 border-t border-white/5 text-left">
-              <div className="flex items-center justify-between text-[8px] text-zinc-600 uppercase tracking-[0.2em] font-black">
-                <span className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-3 text-[8px] text-zinc-600 uppercase tracking-[0.14em] font-black whitespace-nowrap">
+                <span className="flex items-center gap-2 shrink-0">
                   <Clock className="w-3 h-3 text-neon-pink/50" />
                   Last Scan
                 </span>
                 <span className="text-zinc-400 font-mono">{formatDbDate(member.last_active, {}) || '—'}</span>
               </div>
-              <div className="flex items-center justify-between text-[8px] text-zinc-600 uppercase tracking-[0.2em] font-black">
-                <span className="flex items-center gap-2">
+              <div className="flex items-center justify-between gap-3 text-[8px] text-zinc-600 uppercase tracking-[0.14em] font-black whitespace-nowrap">
+                <span className="flex items-center gap-2 shrink-0">
                   <Calendar className="w-3 h-3 text-neon-cyan/50" />
                   Uplinked
                 </span>

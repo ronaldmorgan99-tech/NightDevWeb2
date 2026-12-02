@@ -5,8 +5,10 @@ export function widgetJsonUrl(guildId: string): string {
   return `https://discord.com/api/guilds/${guildId}/widget.json`;
 }
 
-export function resolveInvite(instantInvite?: string | null, fallback = FALLBACK_INVITE): string {
-  return instantInvite || fallback;
+export function resolveInvite(_instantInvite?: string | null, fallback = FALLBACK_INVITE): string {
+  // Discord widget instant_invite URLs expire and rotate. Always use the
+  // permanent NightRespawn invite instead of the widget.json field.
+  return fallback || FALLBACK_INVITE;
 }
 
 export function memberInitial(name: string): string {

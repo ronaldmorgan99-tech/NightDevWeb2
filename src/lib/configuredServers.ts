@@ -12,6 +12,15 @@
 
 import type { LiveServerStatus } from './serverStatus';
 
+export const PUBLIC_UNAVAILABLE_STATUS_DETAIL = 'Live status unavailable';
+
+/** Public-facing status copy. Never expose config or API failure details. */
+export function publicStatusDetail(live?: LiveServerStatus | null): string {
+  if (!live) return 'No live status check has run.';
+  if (!live.verified) return PUBLIC_UNAVAILABLE_STATUS_DETAIL;
+  return live.detail;
+}
+
 export type ServerStatus = 'online' | 'offline' | 'unknown';
 
 export type ConfiguredServer = {
@@ -75,7 +84,7 @@ export const getConfiguredServers = (
     status: verified ? (online ? 'online' : 'offline') : 'unknown',
     verified,
     status_source: live?.source || 'none',
-    status_detail: live?.detail || 'No live status check has run.',
+    status_detail: publicStatusDetail(live),
     checked_at: live?.checkedAt || null
   }];
 };

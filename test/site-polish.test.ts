@@ -125,3 +125,32 @@ test('register password minimum is 8 on both API entry points and the register f
   assert.match(registerPage, /type="password"[\s\S]*?minLength=\{8\}/);
   assert.doesNotMatch(api, /password: z\.string\(\)\.min\(6\)/);
 });
+
+test('sidebar Vote button is hidden because there is no vote page or vote-site URL', () => {
+  assert.doesNotMatch(layout, />Vote</);
+  assert.doesNotMatch(layout, /navigate\('\/vote'\)/);
+  assert.doesNotMatch(layout, /to="\/vote"/);
+  assert.doesNotMatch(app, /path="vote"/);
+  assert.match(layout, />Store</);
+  assert.match(layout, />Discord</);
+  assert.match(layout, />Stats</);
+});
+
+test('News page heading is not clipped by the hero card overflow', () => {
+  const news = read('../src/pages/NewsPage.tsx');
+  const heroStart = news.indexOf('NETWORK BROADCAST');
+  const hero = news.slice(Math.max(0, heroStart - 600), news.indexOf('Official announcements'));
+  assert.match(hero, /LATEST <span className="text-gradient-pink-blue">NEWS<\/span>/);
+  assert.doesNotMatch(hero, /<section className="[^"]*overflow-hidden/);
+  assert.match(hero, /leading-\[1\.1\]/);
+  assert.match(hero, /pr-3/);
+});
+
+test('Members page truncates long names and keeps Last Scan / Uplinked on one line', () => {
+  const members = read('../src/pages/MembersPage.tsx');
+  assert.doesNotMatch(members, /break-all/);
+  assert.match(members, /className="block truncate"/);
+  assert.match(members, /title=\{getUserDisplayName\(member\)\}/);
+  assert.match(members, /Last Scan/);
+  assert.match(members, /whitespace-nowrap/);
+});

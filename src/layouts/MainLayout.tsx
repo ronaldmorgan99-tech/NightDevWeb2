@@ -24,7 +24,6 @@ import {
   Server,
   Activity,
   Zap,
-  Globe,
   Monitor,
   Ticket,
   Newspaper,
@@ -35,7 +34,6 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { getUserAvatarInitial, getUserDisplayName } from '../lib/userDisplay';
 
-const GlobeIcon = Globe;
 const RECENT_SEARCHES_STORAGE_KEY = 'nightdev-recent-searches';
 const MAX_RECENT_SEARCHES = 6;
 
@@ -775,10 +773,6 @@ const MainLayout: React.FC = () => {
                 >
                   <DiscordIcon />
                   <span className="text-[8px] uppercase font-bold text-zinc-500 group-hover:text-white">Discord</span>
-                </button>
-                <button className="p-3 bg-white/5 rounded-xl flex flex-col items-center gap-2 hover:bg-neon-green/10 transition-all border border-transparent hover:border-neon-green/30 group">
-                  <Globe className="w-5 h-5 text-neon-green group-hover:scale-110 transition-transform" />
-                  <span className="text-[8px] uppercase font-bold text-zinc-500 group-hover:text-white">Vote</span>
                 </button>
                 <button onClick={() => navigate('/servers')} className="p-3 bg-white/5 rounded-xl flex flex-col items-center gap-2 hover:bg-neon-purple/10 transition-all border border-transparent hover:border-neon-purple/30 group">
                   <Activity className="w-5 h-5 text-neon-purple group-hover:scale-110 transition-transform" />
