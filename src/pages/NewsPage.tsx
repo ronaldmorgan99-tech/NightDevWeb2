@@ -17,14 +17,16 @@ const NewsPage: React.FC = () => {
   return (
     <div className="space-y-10">
       {/* Header */}
-      <section className="relative p-10 md:p-14 rounded-[2rem] overflow-hidden border border-neon-magenta/20 bg-gradient-to-r from-neon-magenta/10 via-cyber-black/40 to-neon-cyan/10">
-        <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:20px_20px]" />
+      <section className="relative p-10 md:p-14 rounded-[2rem] border border-neon-magenta/20 bg-gradient-to-r from-neon-magenta/10 via-cyber-black/40 to-neon-cyan/10">
+        <div className="absolute inset-0 overflow-hidden rounded-[2rem] pointer-events-none" aria-hidden="true">
+          <div className="absolute inset-0 bg-grid-white/[0.02] bg-[length:20px_20px]" />
+        </div>
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-neon-magenta/10 border border-neon-magenta/30 rounded-full mb-6 backdrop-blur-md">
             <Newspaper className="w-3.5 h-3.5 text-neon-magenta" />
             <span className="text-[10px] uppercase font-black tracking-[0.3em] text-neon-magenta">NETWORK BROADCAST</span>
           </div>
-          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase italic leading-none">
+          <h1 className="text-4xl md:text-6xl font-black tracking-tighter text-white uppercase italic leading-[1.1] pr-3">
             LATEST <span className="text-gradient-pink-blue">NEWS</span>
           </h1>
           <p className="text-zinc-400 text-base md:text-lg font-medium mt-5 max-w-2xl">

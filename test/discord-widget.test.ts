@@ -33,7 +33,8 @@ test('widget helpers use the NightRespawn guild and fallback invite', () => {
     widgetJsonUrl(DEFAULT_GUILD_ID),
     'https://discord.com/api/guilds/1577060565275123734/widget.json'
   );
-  assert.equal(resolveInvite('https://discord.com/invite/K2UvBJPn'), 'https://discord.com/invite/K2UvBJPn');
+  assert.equal(resolveInvite('https://discord.com/invite/K2UvBJPn'), FALLBACK_INVITE);
+  assert.equal(resolveInvite('https://discord.gg/K2UvBJPn'), FALLBACK_INVITE);
   assert.equal(resolveInvite(null), FALLBACK_INVITE);
   assert.equal(resolveInvite(undefined), FALLBACK_INVITE);
   assert.equal(resolveInvite(''), FALLBACK_INVITE);
@@ -62,4 +63,21 @@ test('custom widget component fetches widget.json and has loading and error path
   assert.match(component, /Widget offline/);
   assert.match(component, /Join Server/);
   assert.doesNotMatch(component, /<iframe/);
+});
+
+test('Join button always uses the permanent invite, not widget.json instant_invite', () => {
+  assert.match(component, /resolveInvite\(data\?\.instant_invite, fallbackInvite\)/);
+  assert.match(component, /<JoinButton href=\{invite\} \/>/);
+  assert.match(component, /<JoinButton href=\{fallbackInvite\} \/>/);
+  assert.doesNotMatch(component, /href=\{data\?\.instant_invite/);
+});
+
+test('Discord hero copy is honest and prefers the live widget presence count', () => {
+  assert.doesNotMatch(page, /thousands of operatives/i);
+  assert.doesNotMatch(page, /Active Operatives/);
+  assert.doesNotMatch(page, /\/api\/community\/stats/);
+  assert.match(page, /widgetJsonUrl\(DEFAULT_GUILD_ID\)/);
+  assert.match(page, /presence_count/);
+  assert.match(page, /online now/);
+  assert.match(page, /Connect with other operatives/);
 });

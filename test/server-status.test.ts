@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { checkSteamServerStatus, resetServerStatusCache } from '../src/lib/serverStatus.ts';
-import { getConfiguredServers } from '../src/lib/configuredServers.ts';
+import { getConfiguredServers, PUBLIC_UNAVAILABLE_STATUS_DETAIL } from '../src/lib/configuredServers.ts';
 
 const CODE = '90298158635345928';
 const base = { serverCode: CODE, serverName: 'NightRespawnPilot', appId: 304930, useCache: false };
@@ -21,6 +21,9 @@ test('without a Steam Web API key the status is unknown and Steam is not called'
   assert.equal(server.players, null);
   assert.equal(server.verified, false);
   assert.equal(server.server_code, CODE);
+  assert.equal(server.status_detail, PUBLIC_UNAVAILABLE_STATUS_DETAIL);
+  assert.doesNotMatch(server.status_detail, /Steam Web API key/i);
+  assert.doesNotMatch(live.detail, /Live status unavailable/);
 });
 
 test('a configured server code alone never marks the server online', () => {
@@ -101,4 +104,12 @@ test('both API entry points use the live status loader', () => {
     assert.match(src, /getLiveConfiguredServers\(db\)/, rel);
     assert.doesNotMatch(src, /getConfiguredServers\(\)/, rel);
   }
+});
+
+test('public status_detail hides developer diagnostics when live status is unverified', async () => {
+  const forbidden = (async () => jsonResponse({}, 403)) as typeof fetch;
+  const [server] = getConfiguredServers({}, await checkSteamServerStatus({ ...base, apiKey: 'k', fetchImpl: forbidden }));
+  assert.equal(server.status, 'unknown');
+  assert.equal(server.status_detail, PUBLIC_UNAVAILABLE_STATUS_DETAIL);
+  assert.doesNotMatch(server.status_detail, /HTTP 403|Steam Web API key|not verified:/i);
 });

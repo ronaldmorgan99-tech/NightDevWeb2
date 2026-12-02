@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { Users, Zap, Shield, Globe, ExternalLink } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import DiscordWidget from '../components/DiscordWidget';
+import { DEFAULT_GUILD_ID, widgetJsonUrl } from '../lib/discordWidget.ts';
 
 const DiscordIcon = ({ className }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="currentColor" className={className}>
@@ -12,13 +13,13 @@ const DiscordIcon = ({ className }: { className?: string }) => (
 
 export default function DiscordPage() {
   const discordLink = "https://discord.gg/5q5Uem3Nuz";
-  const { data: communityStats, isLoading, isError } = useQuery<{ users: number }>({
-    queryKey: ['community-stats'],
+  const { data: widgetPresence, isLoading } = useQuery<{ presence_count?: number }>({
+    queryKey: ['discord-widget-presence', DEFAULT_GUILD_ID],
     queryFn: async () => {
-      const res = await fetch('/api/community/stats');
+      const res = await fetch(widgetJsonUrl(DEFAULT_GUILD_ID));
 
       if (!res.ok) {
-        throw new Error(`Failed to load community stats (${res.status})`);
+        throw new Error(`Failed to load Discord widget (${res.status})`);
       }
 
       return res.json();
@@ -26,10 +27,13 @@ export default function DiscordPage() {
     staleTime: 60_000,
     retry: 1
   });
+  const onlineCount = widgetPresence?.presence_count;
   const communityDescription =
-    isLoading || isError
-      ? 'Stats unavailable'
-      : `${(communityStats?.users ?? 0).toLocaleString('en-US')} Active Operatives`;
+    typeof onlineCount === 'number'
+      ? `${onlineCount.toLocaleString('en-US')} online now`
+      : isLoading
+        ? 'Checking presence'
+        : 'Join the community';
 
   return (
     <div className="max-w-4xl mx-auto py-12 px-4">
@@ -52,7 +56,7 @@ export default function DiscordPage() {
           </h1>
           
           <p className="text-zinc-400 text-lg max-w-2xl mb-12 font-medium leading-relaxed">
-            Join the digital underground. Connect with thousands of operatives, coordinate raids, and stay updated on the latest network transmissions.
+            Join the digital underground. Connect with other operatives, coordinate raids, and stay updated on the latest network transmissions.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full mb-12">
