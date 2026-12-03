@@ -21,6 +21,7 @@ import {
   Menu,
   X,
   Gamepad2,
+  Bug,
   Server,
   Activity,
   Zap,
@@ -226,6 +227,10 @@ const MainLayout: React.FC = () => {
     })),
     { title: 'Settings', category: 'Account', path: '/settings', icon: Settings },
     { title: 'Rules', category: 'Community', path: '/rules', icon: ShieldCheck },
+    { title: 'Find a Squad (LFG)', category: 'Community', path: '/lfg', icon: Gamepad2 },
+    { title: 'Feedback', category: 'Community', path: '/feedback', icon: MessageSquare },
+    { title: 'Report a Bug', category: 'Community', path: '/bugs', icon: Bug },
+    { title: 'Bot Commands', category: 'Community', path: '/commands', icon: Zap },
   ];
 
   const filteredSearchResults = searchableItems.filter((item) =>
@@ -872,6 +877,7 @@ const MainLayout: React.FC = () => {
                 <li><Link to="/members" className="text-zinc-500 hover:text-white transition-colors">Members</Link></li>
                 <li><Link to="/discord" className="text-zinc-500 hover:text-white transition-colors">Discord</Link></li>
                 <li><Link to="/servers" className="text-zinc-500 hover:text-white transition-colors">Servers</Link></li>
+                <li><Link to="/lfg" className="text-zinc-500 hover:text-white transition-colors">Find a Squad</Link></li>
               </ul>
             </div>
             <div>
@@ -880,6 +886,8 @@ const MainLayout: React.FC = () => {
                 <li><Link to="/help" className="text-zinc-500 hover:text-white transition-colors">Help Center</Link></li>
                 <li><Link to="/rules" className="text-zinc-500 hover:text-white transition-colors">Rules</Link></li>
                 <li><Link to="/support" className="text-zinc-500 hover:text-white transition-colors">Contact Us</Link></li>
+                <li><Link to="/feedback" className="text-zinc-500 hover:text-white transition-colors">Feedback</Link></li>
+                <li><Link to="/bugs" className="text-zinc-500 hover:text-white transition-colors">Report a Bug</Link></li>
               </ul>
             </div>
           </div>

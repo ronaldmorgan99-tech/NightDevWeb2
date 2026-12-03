@@ -1,12 +1,17 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router';
 import { ShieldCheck, Lock, FileText, LifeBuoy } from 'lucide-react';
+import { SERVER_RULES, DISCORD_INVITE } from '../lib/community.ts';
 
 type InfoContent = {
   title: string;
   eyebrow: string;
   icon: React.ComponentType<{ className?: string }>;
   body: string[];
+  /** Optional numbered list rendered after the body paragraphs. */
+  list?: { heading: string; items: string[] };
+  /** Optional secondary external link. */
+  externalCta?: { label: string; href: string };
   cta?: { label: string; to: string };
 };
 
@@ -20,6 +25,8 @@ const INFO_CONTENT: Record<string, InfoContent> = {
       'Keep posts and messages relevant to the channel or forum topic, and do not spam, harass, impersonate, or share malicious links.',
       'Report problems through support instead of escalating conflicts in public threads.'
     ],
+    list: { heading: 'Discord server rules', items: SERVER_RULES },
+    externalCta: { label: 'Join the Discord', href: DISCORD_INVITE },
     cta: { label: 'Open Support', to: '/support' }
   },
   '/privacy': {
@@ -66,12 +73,29 @@ export default function InfoPage() {
                 <p key={paragraph}>{paragraph}</p>
               ))}
             </div>
+            {content.list && (
+              <div className="space-y-3">
+                <h2 className="text-xs font-black uppercase tracking-widest text-neon-cyan">{content.list.heading}</h2>
+                <ol className="list-decimal pl-5 space-y-2 text-sm leading-7 text-zinc-400 marker:text-neon-cyan">
+                  {content.list.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ol>
+              </div>
+            )}
+            <div className="flex flex-wrap gap-3">
+            {content.externalCta && (
+              <a href={content.externalCta.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-neon-purple/30 bg-neon-purple/10 px-5 py-3 text-xs font-black uppercase tracking-widest text-neon-purple hover:bg-neon-purple hover:text-cyber-black transition-colors">
+                {content.externalCta.label}
+              </a>
+            )}
             {content.cta && (
               <Link to={content.cta.to} className="inline-flex items-center gap-2 rounded-xl border border-neon-cyan/30 bg-neon-cyan/10 px-5 py-3 text-xs font-black uppercase tracking-widest text-neon-cyan hover:bg-neon-cyan hover:text-cyber-black transition-colors">
                 <LifeBuoy className="w-4 h-4" />
                 {content.cta.label}
               </Link>
             )}
+            </div>
           </div>
         </div>
       </section>

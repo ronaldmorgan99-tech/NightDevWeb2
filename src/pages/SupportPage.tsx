@@ -221,7 +221,7 @@ const SupportPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {[
           { q: 'Do I need an account to get help?', a: 'Discord, X, and the knowledge base are open to everyone. Opening or viewing a support ticket requires a signed-in account.' },
-          { q: 'How do I reach the team quickly?', a: 'Join the Discord support terminal for live help, or sign in here to send a ticket we can track.' },
+          { q: 'How do I reach the team quickly?', a: 'Join the Discord support terminal for live help, or sign in here to send a ticket we can track. Tickets from inside Discord are planned but not live yet. Ideas and bugs can go through Feedback and Bug Reports.' },
           { q: 'Where are guides and rules?', a: 'The knowledge base has connection guides, account security, and community rules. Use Access Archives above.' }
         ].map((item) => (
           <div key={item.q} className="p-6 cyber-card border-white/5 bg-white/[0.01]">
