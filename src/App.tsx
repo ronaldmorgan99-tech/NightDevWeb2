@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { HashRouter, Routes, Route, useLocation } from 'react-router';
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, useEffect, useLayoutEffect, lazy, Suspense } from 'react';
 import { AuthProvider } from './context/AuthContext';
@@ -79,6 +79,7 @@ const SettingsPage = lazy(() => import('./pages/SettingsPage'));
 const CreateThreadPage = lazy(() => import('./pages/CreateThreadPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const DiscordPage = lazy(() => import('./pages/DiscordPage'));
+const CommunityPage = lazy(() => import('./pages/CommunityPage'));
 const ServersPage = lazy(() => import('./pages/ServersPage'));
 const NewsPage = lazy(() => import('./pages/NewsPage'));
 const StudioUnavailablePage = lazy(() => import('./pages/ComingSoonPage'));
@@ -215,6 +216,12 @@ export default function App() {
                 <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><SettingsPage /></Suspense>} />
                 <Route path="messages" element={<Suspense fallback={<LoadingFallback />}><MessagesPage /></Suspense>} />
                 <Route path="discord" element={<Suspense fallback={<LoadingFallback />}><DiscordPage /></Suspense>} />
+                {/* Deep-link destinations for the Discord bot (welcome DM, /site, /lfg, feedback, bugs, tickets). */}
+                <Route path="lfg" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
+                <Route path="feedback" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
+                <Route path="bugs" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
+                <Route path="commands" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
+                <Route path="tickets" element={<Navigate to="/support" replace />} />
                 <Route path="servers" element={<Suspense fallback={<LoadingFallback />}><ServersPage /></Suspense>} />
                 <Route path="news" element={<Suspense fallback={<LoadingFallback />}><NewsPage /></Suspense>} />
                 <Route path="login" element={<Suspense fallback={<LoadingFallback />}><LoginPage /></Suspense>} />
