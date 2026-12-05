@@ -23,6 +23,7 @@ import { isPublicSetting } from '../src/lib/settingsAllowlist.js';
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from '../src/lib/siteSettings.js';
 import { getAdminTrends } from '../src/lib/adminTrends.js';
 import { getAdminHealth } from '../src/lib/adminHealth.js';
+import { registerCommunityRoutes } from '../src/lib/communityRoutes.js';
 import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from '../src/lib/serverRules.js';
 import { sanitizeUserText } from '../src/lib/sanitize.js';
 import { getLiveConfiguredServers } from '../src/lib/liveServers.js';
@@ -1508,6 +1509,9 @@ const ticketsListHandler = async (req: Request, res: Response) => {
   }
 };
 app.get(['/api/tickets', '/tickets'], ticketsListHandler);
+
+// LFG board, member feedback / bug reports and the staff submission queue (shared with server.ts).
+registerCommunityRoutes(app, { db, getTokenPayload, prefixes: ['/api', ''] });
 
 const ticketCreateHandler = async (req: Request, res: Response) => {
   const user = await requireAuthUser(req, res);
