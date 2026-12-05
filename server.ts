@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { PUBLIC_SETTINGS_ALLOWLIST, isPublicSetting } from './src/lib/settingsAllowlist';
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from './src/lib/siteSettings';
 import { getAdminTrends } from './src/lib/adminTrends';
+import { getAdminHealth } from './src/lib/adminHealth';
 import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from './src/lib/serverRules';
 import { sendWelcomeEmail } from './src/lib/mailer';
 import {
@@ -2406,6 +2407,17 @@ async function start() {
       res.json({ success: true, rules: parsed.rules });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/admin/health', authenticate, async (req: any, res) => {
+    try {
+      const actor = await loadForumActor(db, req.user);
+      if (!actor) return res.status(401).json({ error: 'Unauthorized' });
+      if (!isStaffRole(actor.role)) return res.status(403).json({ error: 'Staff access required' });
+      res.json(await getAdminHealth(db));
+    } catch {
+      res.status(500).json({ error: 'Failed to load health' });
     }
   });
 

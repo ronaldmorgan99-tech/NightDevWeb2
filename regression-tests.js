@@ -329,8 +329,26 @@ async function runStaffContentScenario(label, baseUrl) {
   for (const expected of ['edit_rules:rules', 'edit_post:post', 'edit_thread:thread', 'hide_thread:thread']) {
     if (!actions.includes(expected)) throw new Error(`[${label}] audit log is missing ${expected}; has ${JSON.stringify(actions)}`);
   }
+
+  // Health: reuse these users so we do not trip the auth rate limit.
+  expectStatus(`[${label}] anonymous cannot read health`, await anon.call('/api/admin/health'), 401);
+  expectStatus(`[${label}] member cannot read health`, await member.call('/api/admin/health'), 403);
+  r = await admin.call('/api/admin/health');
+  expectStatus(`[${label}] admin reads health`, r, 200);
+  const healthBody = r.body || {};
+  const levels = new Set(['online', 'offline', 'unknown']);
+  if (!levels.has(healthBody.database) || !levels.has(healthBody.steam_servers) || typeof healthBody.steam_key_configured !== 'boolean') {
+    throw new Error(`[${label}] unexpected health payload: ${JSON.stringify(healthBody)}`);
+  }
+  if (healthBody.database !== 'online') throw new Error(`[${label}] test database should ping online, got ${healthBody.database}`);
+  if (Object.keys(healthBody).some((key) => /key|secret|token/i.test(key) && key !== 'steam_key_configured')) {
+    throw new Error(`[${label}] unexpected secret-like field in health payload: ${JSON.stringify(healthBody)}`);
+  }
+  expectStatus(`[${label}] moderator reads health`, await moderator.call('/api/admin/health'), 200);
+
   console.log(`✅ [${label}] Staff content scenario passed`);
 }
+
 
 async function verifyForumPermissions() {
   const expressDb = './tmp/test-forum-permissions-express.db';

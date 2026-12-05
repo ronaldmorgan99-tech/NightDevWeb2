@@ -21,6 +21,34 @@ interface Setting {
   updated_at: string;
 }
 
+const INACTIVE_UPLINK_KEYS = new Set(['twitch_client_id', 'network_servers']);
+
+const NotActiveBadge: React.FC = () => (
+  <span className="ml-3 inline-block align-middle px-2 py-0.5 rounded border border-neon-pink/30 bg-neon-pink/10 text-[8px] font-black uppercase tracking-widest text-neon-pink">
+    Not active yet
+  </span>
+);
+
+type HealthLevel = 'online' | 'offline' | 'unknown';
+
+interface AdminHealth {
+  database: HealthLevel;
+  steam_key_configured: boolean;
+  steam_servers: HealthLevel;
+}
+
+const healthTone: Record<HealthLevel, string> = {
+  online: 'text-neon-green',
+  offline: 'text-red-500',
+  unknown: 'text-zinc-500'
+};
+
+const formatHealthLevel = (level?: HealthLevel | null) => {
+  if (level === 'online') return 'Online';
+  if (level === 'offline') return 'Offline';
+  return 'Unknown';
+};
+
 const AdminIntegrationsPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [localSettings, setLocalSettings] = useState<Record<string, string>>({});
@@ -29,6 +57,11 @@ const AdminIntegrationsPage: React.FC = () => {
   const { data: settings, isLoading } = useQuery<Setting[]>({
     queryKey: ['admin-settings'],
     queryFn: () => apiJson<Setting[]>('/api/admin/settings')
+  });
+
+  const { data: health } = useQuery<AdminHealth>({
+    queryKey: ['admin-health'],
+    queryFn: () => apiJson<AdminHealth>('/api/admin/health')
   });
 
   useEffect(() => {
@@ -52,7 +85,9 @@ const AdminIntegrationsPage: React.FC = () => {
   });
 
   const handleSave = () => {
-    const payload = Object.entries(localSettings).map(([key, value]) => ({ key, value: value as string }));
+    const payload = Object.entries(localSettings)
+      .filter(([key]) => !INACTIVE_UPLINK_KEYS.has(key))
+      .map(([key, value]) => ({ key, value: value as string }));
     updateMutation.mutate(payload);
   };
 
@@ -74,8 +109,8 @@ const AdminIntegrationsPage: React.FC = () => {
       color: 'text-orange-400',
       items: [
         { key: 'steam_api_key', label: 'Steam Web API Key', placeholder: '32-character hex key', type: 'password' },
-        { key: 'twitch_client_id', label: 'Twitch Client ID', placeholder: 'Client ID from Twitch Dev Console', type: 'text' },
-        { key: 'network_servers', label: 'Network Servers JSON', placeholder: '[{"name":"Node Alpha","ip":"127.0.0.1:28015"}]', type: 'textarea' },
+        { key: 'twitch_client_id', label: 'Twitch Client ID', placeholder: 'Client ID from Twitch Dev Console', type: 'text', inactive: true },
+        { key: 'network_servers', label: 'Network Servers JSON', placeholder: '[{"name":"Node Alpha","ip":"127.0.0.1:28015"}]', type: 'textarea', inactive: true },
       ]
     },
     {
@@ -135,14 +170,18 @@ const AdminIntegrationsPage: React.FC = () => {
               {group.items.map((item) => (
                 <div key={item.key} className="space-y-2">
                   <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">{item.label}</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                      {item.label}
+                      {item.inactive ? <NotActiveBadge /> : null}
+                    </label>
                     <span className="text-[8px] font-mono text-zinc-700 uppercase tracking-widest">Key: {item.key}</span>
                   </div>
                   <div className="relative group">
                     {item.type === 'textarea' ? (
                       <textarea
                         rows={6}
-                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all resize-y"
+                        disabled={Boolean(item.inactive)}
+                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all resize-y disabled:opacity-50 disabled:cursor-not-allowed"
                         placeholder={item.placeholder}
                         value={localSettings[item.key] || ''}
                         onChange={(e) => setLocalSettings({ ...localSettings, [item.key]: e.target.value })}
@@ -150,7 +189,8 @@ const AdminIntegrationsPage: React.FC = () => {
                     ) : (
                       <input
                         type={item.type}
-                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all"
+                        disabled={Boolean(item.inactive)}
+                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         placeholder={item.placeholder}
                         value={localSettings[item.key] || ''}
                         onChange={(e) => setLocalSettings({ ...localSettings, [item.key]: e.target.value })}
@@ -179,14 +219,13 @@ const AdminIntegrationsPage: React.FC = () => {
             <h3 className="text-xl font-black text-white uppercase italic tracking-tight">Network Status</h3>
           </div>
 
-          <div className="space-y-4">
+          <div className="space-y-4" data-testid="network-status">
             {[
-              { label: 'Database Uplink', status: 'Optimal', color: 'text-neon-green' },
-              { label: 'Asset Server', status: 'Active', color: 'text-neon-green' },
-              { label: 'External API Gateway', status: 'Standby', color: 'text-neon-cyan' },
-              { label: 'Security Firewall', status: 'Maximum', color: 'text-neon-green' },
-            ].map((stat, i) => (
-              <div key={i} className="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+              { label: 'Database', status: formatHealthLevel(health?.database), color: healthTone[health?.database ?? 'unknown'] },
+              { label: 'Steam API Key', status: health?.steam_key_configured ? 'Configured' : (health ? 'Not configured' : 'Unknown'), color: health?.steam_key_configured ? 'text-neon-green' : 'text-zinc-500' },
+              { label: 'Steam Servers', status: formatHealthLevel(health?.steam_servers), color: healthTone[health?.steam_servers ?? 'unknown'] },
+            ].map((stat) => (
+              <div key={stat.label} className="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
                 <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{stat.label}</span>
                 <span className={`text-[10px] font-black uppercase tracking-widest ${stat.color}`}>{stat.status}</span>
               </div>

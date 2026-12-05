@@ -22,6 +22,7 @@ import {
 import { isPublicSetting } from '../src/lib/settingsAllowlist.js';
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from '../src/lib/siteSettings.js';
 import { getAdminTrends } from '../src/lib/adminTrends.js';
+import { getAdminHealth } from '../src/lib/adminHealth.js';
 import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from '../src/lib/serverRules.js';
 import { sanitizeUserText } from '../src/lib/sanitize.js';
 import { getLiveConfiguredServers } from '../src/lib/liveServers.js';
@@ -2166,6 +2167,17 @@ const adminSettingsGetHandler = async (req: Request, res: Response) => {
     return res.status(500).json({ error: err?.message || 'Failed to load admin settings' });
   }
 };
+const adminHealthHandler = async (req: Request, res: Response) => {
+  const user = await requireStaffUser(req, res);
+  if (!user) return;
+  try {
+    return res.json(await getAdminHealth(db));
+  } catch {
+    return res.status(500).json({ error: 'Failed to load health' });
+  }
+};
+app.get(['/api/admin/health', '/admin/health'], adminHealthHandler);
+
 app.get(['/api/admin/settings', '/admin/settings'], adminSettingsGetHandler);
 
 const adminSettingsUpdateHandler = async (req: Request, res: Response) => {
