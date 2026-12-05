@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import type { CookieOptions, Request, Response } from 'express';
 import type { IDatabase } from './db';
+import { getSiteSetting } from './siteSettings.js';
 
 export const STEAM_OPENID_NS = 'http://specs.openid.net/auth/2.0';
 export const STEAM_IDENTIFIER_SELECT = 'http://specs.openid.net/auth/2.0/identifier_select';
@@ -384,16 +385,10 @@ export function parseSteamProfileXml(xml: string, steamId: string): SteamProfile
 }
 
 export async function resolveSteamApiKey(db?: IDatabase): Promise<string | undefined> {
+  // The STEAM_API_KEY env var stays the first choice; the admin Uplinks setting (site_settings) is the fallback.
   const fromEnv = process.env.STEAM_API_KEY?.trim();
   if (fromEnv) return fromEnv;
-  if (!db) return undefined;
-  try {
-    const row = await db.queryOne<{ value?: string | null }>('SELECT value FROM settings WHERE key = ?', ['steam_api_key']);
-    const fromSettings = String(row?.value || '').trim();
-    return fromSettings || undefined;
-  } catch {
-    return undefined;
-  }
+  return getSiteSetting(db, 'steam_api_key');
 }
 
 async function fetchWithTimeout(

@@ -13,6 +13,7 @@ import {
   CheckCircle
 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { apiJson } from '../../lib/api';
 
 interface Settings {
   site_name: string;
@@ -29,6 +30,25 @@ interface Settings {
   primary_accent_color: string;
   custom_css: string;
 }
+
+// Only these keys are saved. Everything else on this page is a preview with no effect yet.
+const PERSISTED_KEYS = ['site_name', 'site_description', 'primary_accent_color'] as const;
+const ACCENT_COLOR_PATTERN = /^#[0-9a-fA-F]{6}$/;
+
+const NotActiveBadge: React.FC<{ label?: string }> = ({ label = 'Not active yet' }) => (
+  <span className="ml-3 inline-block align-middle px-2 py-0.5 rounded border border-neon-pink/30 bg-neon-pink/10 text-[8px] font-black uppercase tracking-widest text-neon-pink">
+    {label}
+  </span>
+);
+
+const NotActiveNotice: React.FC = () => (
+  <div className="flex items-start gap-3 p-4 bg-neon-pink/5 border border-neon-pink/20 rounded-xl">
+    <AlertTriangle className="w-4 h-4 text-neon-pink flex-shrink-0 mt-0.5" />
+    <p className="text-[10px] text-neon-pink/90 uppercase tracking-widest leading-relaxed">
+      Not active yet. These controls are previews: they are not saved and do not change how the site works.
+    </p>
+  </div>
+);
 
 const AdminSettingsPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState('general');
@@ -60,33 +80,24 @@ const AdminSettingsPage: React.FC = () => {
     { id: 'branding', label: 'Branding', icon: Palette },
   ];
 
-  // Fetch settings on mount
+  // Fetch settings on mount. Only the keys this page really saves are read back.
   useEffect(() => {
     const fetchSettings = async () => {
       try {
         setIsLoading(true);
         setError(null);
-        const response = await fetch('/api/admin/settings');
-        if (!response.ok) throw new Error('Failed to fetch settings');
-        
-        const data = await response.json();
-        const settingsMap: Record<string, any> = {};
-        
-        data.forEach((item: any) => {
-          let value = item.value;
-          // Parse boolean and number values
-          if (value === 'true') value = true;
-          else if (value === 'false') value = false;
-          else if (!isNaN(value) && value !== '') value = parseInt(value, 10);
-          settingsMap[item.key] = value;
+        const data = await apiJson<Array<{ key: string; value: string }>>('/api/admin/settings');
+        const stored: Record<string, string> = {};
+        (Array.isArray(data) ? data : []).forEach((item) => {
+          if ((PERSISTED_KEYS as readonly string[]).includes(item.key) && typeof item.value === 'string') {
+            stored[item.key] = item.value;
+          }
         });
-        
-        setSettings(prev => ({ ...prev, ...settingsMap }));
-        
-        // Apply theme immediately after loading
-        if (settingsMap.primary_accent_color) {
-          document.documentElement.style.setProperty('--color-neon-cyan', settingsMap.primary_accent_color);
+        if (stored.primary_accent_color && !ACCENT_COLOR_PATTERN.test(stored.primary_accent_color)) {
+          delete stored.primary_accent_color;
         }
+
+        setSettings(prev => ({ ...prev, ...stored }));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load settings');
       } finally {
@@ -108,38 +119,15 @@ const AdminSettingsPage: React.FC = () => {
       setError(null);
       setSuccess(false);
 
-      // Convert settings to API format
-      const settingsToSave = Object.entries(settings).map(([key, value]) => ({
-        key,
-        value: typeof value === 'boolean' ? String(value) : value,
-      }));
+      // Send only the settings that really save. Preview-only controls are never sent.
+      const settingsToSave = PERSISTED_KEYS.map((key) => ({ key, value: String(settings[key] ?? '') }));
 
-      const response = await fetch('/api/admin/settings', {
+      await apiJson('/api/admin/settings', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: settingsToSave }),
+        json: { settings: settingsToSave },
       });
 
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.message || 'Failed to save settings');
-      }
-
-      // Apply theme changes
       document.documentElement.style.setProperty('--color-neon-cyan', settings.primary_accent_color);
-      
-      // Apply custom CSS if provided
-      let customStyleElement = document.getElementById('custom-theme-css') as HTMLStyleElement;
-      if (settings.custom_css) {
-        if (!customStyleElement) {
-          customStyleElement = document.createElement('style');
-          customStyleElement.id = 'custom-theme-css';
-          document.head.appendChild(customStyleElement);
-        }
-        customStyleElement.textContent = settings.custom_css;
-      } else if (customStyleElement) {
-        customStyleElement.remove();
-      }
 
       setSuccess(true);
       setTimeout(() => setSuccess(false), 3000);
@@ -200,7 +188,7 @@ const AdminSettingsPage: React.FC = () => {
           className="flex items-center gap-3 p-4 bg-neon-cyan/10 border border-neon-cyan/30 rounded-xl"
         >
           <CheckCircle className="w-5 h-5 text-neon-cyan flex-shrink-0" />
-          <p className="text-sm text-neon-cyan">Settings saved successfully!</p>
+          <p className="text-sm text-neon-cyan">Saved: site name, site description and accent color.</p>
         </motion.div>
       )}
 
@@ -234,7 +222,7 @@ const AdminSettingsPage: React.FC = () => {
               <div className="cyber-card border-white/5 p-8 space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Name</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Name<NotActiveBadge label="Saved, not shown on site yet" /></label>
                     <input 
                       type="text" 
                       value={settings.site_name}
@@ -243,9 +231,10 @@ const AdminSettingsPage: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Slogan</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Slogan<NotActiveBadge /></label>
                     <input 
                       type="text" 
+                      disabled
                       value={settings.site_slogan}
                       onChange={(e) => handleSettingChange('site_slogan', e.target.value)}
                       className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all"
@@ -253,7 +242,7 @@ const AdminSettingsPage: React.FC = () => {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Description</label>
+                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Description<NotActiveBadge label="Saved, not shown on site yet" /></label>
                   <textarea 
                     rows={4}
                     value={settings.site_description}
@@ -265,13 +254,16 @@ const AdminSettingsPage: React.FC = () => {
                   <div className="flex items-center gap-4">
                     <AlertTriangle className="w-6 h-6 text-neon-pink" />
                     <div>
-                      <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Maintenance Mode</h4>
+                      <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Maintenance Mode<NotActiveBadge /></h4>
                       <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Disable public access to the terminal</p>
                     </div>
                   </div>
                   <button 
+                    disabled
+                    aria-disabled="true"
+                    title="Not active yet"
                     onClick={() => handleSettingChange('maintenance_mode', !settings.maintenance_mode)}
-                    className={`w-12 h-6 rounded-full relative transition-all ${settings.maintenance_mode ? 'bg-neon-pink/30' : 'bg-zinc-800'}`}
+                    className={`opacity-50 cursor-not-allowed w-12 h-6 rounded-full relative transition-all ${settings.maintenance_mode ? 'bg-neon-pink/30' : 'bg-zinc-800'}`}
                   >
                     <div className={`absolute w-4 h-4 rounded-full transition-all ${settings.maintenance_mode ? 'bg-neon-pink right-1' : 'bg-zinc-500 left-1'} top-1`} />
                   </button>
@@ -286,10 +278,11 @@ const AdminSettingsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-8"
             >
-              <div className="cyber-card border-white/5 p-8 space-y-8">
+              <NotActiveNotice />
+              <fieldset disabled className="cyber-card border-white/5 p-8 space-y-8 opacity-50 cursor-not-allowed">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">New Registrations</h4>
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">New Registrations<NotActiveBadge /></h4>
                     <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Allow new operatives to join the network</p>
                   </div>
                   <button 
@@ -301,7 +294,7 @@ const AdminSettingsPage: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Email Verification</h4>
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Email Verification<NotActiveBadge /></h4>
                     <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Require uplink confirmation for new accounts</p>
                   </div>
                   <button 
@@ -313,7 +306,7 @@ const AdminSettingsPage: React.FC = () => {
                 </div>
                 <div className="space-y-4 pt-4 border-t border-white/5">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Max Login Attempts</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Max Login Attempts<NotActiveBadge /></label>
                     <input 
                       type="number" 
                       value={settings.max_login_attempts}
@@ -322,7 +315,7 @@ const AdminSettingsPage: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Session Timeout (Minutes)</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Session Timeout (Minutes)<NotActiveBadge /></label>
                     <input 
                       type="number" 
                       value={settings.session_timeout_minutes}
@@ -331,7 +324,7 @@ const AdminSettingsPage: React.FC = () => {
                     />
                   </div>
                 </div>
-              </div>
+              </fieldset>
             </motion.div>
           )}
 
@@ -341,10 +334,11 @@ const AdminSettingsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-8"
             >
-              <div className="cyber-card border-white/5 p-8 space-y-8">
+              <NotActiveNotice />
+              <fieldset disabled className="cyber-card border-white/5 p-8 space-y-8 opacity-50 cursor-not-allowed">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Threads Per Page</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Threads Per Page<NotActiveBadge /></label>
                     <input 
                       type="number" 
                       value={settings.threads_per_page}
@@ -353,7 +347,7 @@ const AdminSettingsPage: React.FC = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Posts Per Page</label>
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Posts Per Page<NotActiveBadge /></label>
                     <input 
                       type="number" 
                       value={settings.posts_per_page}
@@ -364,7 +358,7 @@ const AdminSettingsPage: React.FC = () => {
                 </div>
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Allow Signatures</h4>
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Allow Signatures<NotActiveBadge /></h4>
                     <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Enable custom operative signatures in posts</p>
                   </div>
                   <button 
@@ -374,7 +368,7 @@ const AdminSettingsPage: React.FC = () => {
                     <div className={`absolute w-4 h-4 rounded-full transition-all ${settings.allow_signatures ? 'bg-neon-cyan right-1 shadow-[0_0_10px_rgba(0,243,255,0.5)]' : 'bg-zinc-500 left-1'} top-1`} />
                   </button>
                 </div>
-              </div>
+              </fieldset>
             </motion.div>
           )}
 
@@ -461,14 +455,15 @@ const AdminSettingsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="space-y-2 border-t border-white/5 pt-8">
-                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Custom CSS Uplink</label>
+                <div className="space-y-2 border-t border-white/5 pt-8 opacity-50">
+                  <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Custom CSS Uplink<NotActiveBadge /></label>
                   <textarea 
+                    disabled
                     rows={6}
                     value={settings.custom_css}
                     onChange={(e) => handleSettingChange('custom_css', e.target.value)}
                     placeholder="/* Inject custom protocols here */"
-                    className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-neon-cyan focus:border-neon-cyan/50 outline-none transition-all resize-none"
+                    className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-3 text-sm font-mono text-neon-cyan focus:border-neon-cyan/50 outline-none transition-all resize-none cursor-not-allowed"
                   />
                 </div>
               </div>

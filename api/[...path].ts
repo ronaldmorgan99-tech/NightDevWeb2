@@ -20,6 +20,8 @@ import {
   verifyStripeWebhookSignature
 } from '../src/lib/payments.js';
 import { isPublicSetting } from '../src/lib/settingsAllowlist.js';
+import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from '../src/lib/siteSettings.js';
+import { getAdminTrends } from '../src/lib/adminTrends.js';
 import { sanitizeUserText } from '../src/lib/sanitize.js';
 import { getLiveConfiguredServers } from '../src/lib/liveServers.js';
 import { createSteamAuthHandlers } from '../src/lib/steamAuth.js';
@@ -236,8 +238,7 @@ const resolveErrorTrackingWebhook = async () => {
   }
 
   try {
-    const setting = await db.queryOne<{ value?: string }>('SELECT value FROM settings WHERE key = ?', ['discord_webhook_url']);
-    const webhook = String(setting?.value || '').trim();
+    const webhook = await resolveDiscordWebhookSetting(db);
     cachedErrorTrackingWebhook = { value: webhook, fetchedAt: now };
     return webhook;
   } catch {
@@ -1987,11 +1988,13 @@ const adminMetricsHandler = async (req: Request, res: Response) => {
       db.queryOne<any>('SELECT COUNT(*) as count FROM posts'),
       db.queryOne<any>("SELECT COUNT(*) as count FROM reports WHERE status = 'pending'")
     ]);
+    const trends = await getAdminTrends(db);
     return res.json({
       totalUsers: Number(users?.count || 0),
       totalThreads: Number(threads?.count || 0),
       totalPosts: Number(posts?.count || 0),
-      pendingReports: Number(reports?.count || 0)
+      pendingReports: Number(reports?.count || 0),
+      trends
     });
   } catch (err: any) {
     return res.status(500).json({ error: err?.message || 'Failed to load admin metrics' });
@@ -2115,14 +2118,16 @@ const adminSettingsUpdateHandler = async (req: Request, res: Response) => {
   if (!Array.isArray(settings)) {
     return res.status(400).json({ error: 'settings array is required' });
   }
+  const { accepted, ignored, invalid } = normalizeAdminSettings(settings);
+  if (invalid.length > 0) {
+    return res.status(400).json({ error: invalid[0] });
+  }
   try {
-    for (const setting of settings) {
-      await db.execute(
-        'UPDATE site_settings SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?',
-        [typeof setting.value === 'string' ? setting.value.trim() : JSON.stringify(setting.value), setting.key]
-      );
+    // Upsert allowlisted keys so a save never silently does nothing; unknown keys are reported, not written.
+    for (const setting of accepted) {
+      await upsertSiteSetting(db, setting.key, setting.value);
     }
-    return res.json({ success: true });
+    return res.json({ success: true, saved: accepted.map((setting) => setting.key), ignored });
   } catch (err: any) {
     return res.status(500).json({ error: err?.message || 'Failed to update settings' });
   }
@@ -2155,10 +2160,12 @@ const adminAnalyticsHandler = async (req: Request, res: Response) => {
       ORDER BY DATE(created_at)
     `);
 
+    const trends = await getAdminTrends(db);
     return res.json({
       stats: { users: Number(users?.count || 0), posts: Number(posts?.count || 0), threads: Number(threads?.count || 0), revenue: Number(revenue?.value || 0) },
       registrations,
-      orders
+      orders,
+      trends
     });
   } catch (err: any) {
     return res.status(500).json({ error: err?.message || 'Failed to load analytics' });

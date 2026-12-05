@@ -12,6 +12,11 @@ test('bot deep-link routes are registered in App', () => {
   assert.match(appSource, /path="tickets"[^>]*Navigate to="\/support"/);
 });
 
+test('/site redirects to the home page', () => {
+  assert.match(appSource, /path="site"[^>]*Navigate to="\/" replace/);
+  assert.equal(DEEP_LINKS.site, '/site');
+});
+
 test('every deep link points at a registered route', () => {
   for (const path of Object.values(DEEP_LINKS)) {
     if (path === '/') continue;

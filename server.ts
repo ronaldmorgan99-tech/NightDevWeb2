@@ -14,6 +14,8 @@ import { seedDb } from './src/lib/seed';
 import { GoogleGenAI, type GenerateVideosOperation } from '@google/genai';
 import { z } from 'zod';
 import { PUBLIC_SETTINGS_ALLOWLIST, isPublicSetting } from './src/lib/settingsAllowlist';
+import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from './src/lib/siteSettings';
+import { getAdminTrends } from './src/lib/adminTrends';
 import { sendWelcomeEmail } from './src/lib/mailer';
 import {
   capturePayPalOrder,
@@ -342,8 +344,7 @@ const resolveErrorTrackingWebhook = async () => {
   }
 
   try {
-    const setting = await db.queryOne<{ value?: string }>('SELECT value FROM settings WHERE key = ?', ['discord_webhook_url']);
-    const webhook = String(setting?.value || '').trim();
+    const webhook = await resolveDiscordWebhookSetting(db);
     cachedErrorTrackingWebhook = { value: webhook, fetchedAt: now };
     return webhook;
   } catch {
@@ -1485,11 +1486,14 @@ async function start() {
       const posts = await db.queryOne<any>('SELECT COUNT(*) as count FROM posts');
       const reports = await db.queryOne<any>("SELECT COUNT(*) as count FROM reports WHERE status = 'pending'");
       
+      const trends = await getAdminTrends(db);
+
       res.json({
         totalUsers: users.count,
         totalThreads: threads.count,
         totalPosts: posts.count,
-        pendingReports: reports.count
+        pendingReports: reports.count,
+        trends
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -2360,21 +2364,23 @@ async function start() {
   });
 
   app.post('/api/admin/settings', authenticate, isAdmin, validateBody(adminSettingsUpdateSchema), async (req, res) => {
-    const settings = Array.isArray(req.body) ? req.body : req.body.settings;
+    const payload = Array.isArray(req.body) ? req.body : req.body.settings;
+    const { accepted, ignored, invalid } = normalizeAdminSettings(payload);
+    if (invalid.length > 0) {
+      return res.status(400).json({ error: invalid[0] });
+    }
     try {
-      for (const setting of settings) {
-        await db.execute(
-          'UPDATE site_settings SET value = ?, updated_at = CURRENT_TIMESTAMP WHERE key = ?',
-          [typeof setting.value === 'string' ? setting.value.trim() : JSON.stringify(setting.value), setting.key]
-        );
+      // Upsert allowlisted keys so a save never silently does nothing; unknown keys are reported, not written.
+      for (const setting of accepted) {
+        await upsertSiteSetting(db, setting.key, setting.value);
       }
 
-      const networkServersSetting = settings.find((setting: any) => setting.key === 'network_servers');
+      const networkServersSetting = accepted.find((setting) => setting.key === 'network_servers');
       if (networkServersSetting) {
-        await syncServerNodesFromJson(String(networkServersSetting.value || '[]'));
+        await syncServerNodesFromJson(networkServersSetting.value || '[]');
       }
 
-      res.json({ success: true });
+      res.json({ success: true, saved: accepted.map((setting) => setting.key), ignored });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -2402,10 +2408,13 @@ async function start() {
         ORDER BY DATE(created_at)
       `);
 
+      const trends = await getAdminTrends(db);
+
       res.json({
         stats: { users: users.count, posts: posts.count, threads: threads.count, revenue: Number(revenue.value || 0) },
         registrations,
-        orders
+        orders,
+        trends
       });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

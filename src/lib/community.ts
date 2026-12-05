@@ -44,6 +44,7 @@ export const BOT_COMMANDS: BotCommand[] = [
 export const SITE_URL = 'https://night-dev-web2.vercel.app';
 export const DEEP_LINKS = {
   home: '/',
+  site: '/site',
   rules: '/rules',
   discord: '/discord',
   lfg: '/lfg',
