@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Users, ShieldCheck, Award, MoreVertical, Search, Filter, User as UserIcon, ShieldAlert, XCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUserAvatarInitial, getUserDisplayName } from '../../lib/userDisplay';
+import { filterOperatives, OPERATIVE_ROLE_FILTERS, OPERATIVE_STATUS_FILTERS, type OperativeRoleFilter, type OperativeStatusFilter } from '../../lib/operativeFilters';
 
 interface User {
   id: number;
@@ -20,6 +21,9 @@ const asArray = <T,>(value: T[] | null | undefined): T[] => (Array.isArray(value
 const AdminUsersPage: React.FC = () => {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState<OperativeRoleFilter>('all');
+  const [statusFilter, setStatusFilter] = useState<OperativeStatusFilter>('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [activeMenu, setActiveMenu] = useState<number | null>(null);
 
   const { data: users, isLoading } = useQuery<User[]>({
@@ -39,11 +43,12 @@ const AdminUsersPage: React.FC = () => {
     }
   });
 
-  const filteredUsers = asArray(users).filter(u => 
-    getUserDisplayName(u).toLowerCase().includes(searchQuery.toLowerCase()) ||
-    u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    u.email.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filtersActive = roleFilter !== 'all' || statusFilter !== 'all';
+  const filteredUsers = filterOperatives(asArray(users), {
+    search: searchQuery,
+    role: roleFilter,
+    status: statusFilter
+  });
 
   if (isLoading) return <div className="animate-pulse space-y-4">{[1, 2, 3, 4, 5].map(i => <div key={i} className="h-16 bg-white/5 rounded-xl" />)}</div>;
 
@@ -55,20 +60,59 @@ const AdminUsersPage: React.FC = () => {
           <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">Network Clearance // Personnel Management</p>
         </div>
 
-        <div className="flex gap-5">
+        <div className="flex gap-5 items-start">
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-neon-cyan/50" />
             <input
               type="text"
+              data-testid="operatives-search"
               placeholder="SCAN OPERATIVE_ID..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="bg-cyber-black border border-white/10 rounded-xl py-3 pl-12 pr-6 text-xs text-zinc-300 focus:outline-none focus:border-neon-cyan/50 font-mono transition-all"
             />
           </div>
-          <button className="p-3 bg-cyber-black border border-white/10 rounded-xl text-zinc-500 hover:text-neon-cyan hover:border-neon-cyan/30 transition-all">
-            <Filter className="w-5 h-5" />
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              data-testid="operatives-filter-toggle"
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters((open) => !open)}
+              className={`p-3 bg-cyber-black border rounded-xl transition-all ${showFilters || filtersActive ? 'text-neon-cyan border-neon-cyan/30' : 'border-white/10 text-zinc-500 hover:text-neon-cyan hover:border-neon-cyan/30'}`}
+            >
+              <Filter className="w-5 h-5" />
+            </button>
+            {showFilters && (
+              <div data-testid="operatives-filter-panel" className="absolute right-0 mt-3 w-64 bg-cyber-dark border border-white/10 rounded-xl shadow-2xl z-20 p-4 space-y-4">
+                <label className="block space-y-2">
+                  <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Role</span>
+                  <select
+                    data-testid="operatives-role-filter"
+                    value={roleFilter}
+                    onChange={(e) => setRoleFilter(e.target.value as OperativeRoleFilter)}
+                    className="w-full bg-cyber-black border border-white/10 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-widest text-zinc-300 focus:outline-none focus:border-neon-cyan/50"
+                  >
+                    {OPERATIVE_ROLE_FILTERS.map((role) => (
+                      <option key={role} value={role}>{role === 'all' ? 'All roles' : role}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="block space-y-2">
+                  <span className="text-[8px] font-black text-zinc-600 uppercase tracking-widest">Status</span>
+                  <select
+                    data-testid="operatives-status-filter"
+                    value={statusFilter}
+                    onChange={(e) => setStatusFilter(e.target.value as OperativeStatusFilter)}
+                    className="w-full bg-cyber-black border border-white/10 rounded-lg px-3 py-2 text-[10px] font-black uppercase tracking-widest text-zinc-300 focus:outline-none focus:border-neon-cyan/50"
+                  >
+                    {OPERATIVE_STATUS_FILTERS.map((status) => (
+                      <option key={status} value={status}>{status === 'all' ? 'All statuses' : status}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 

@@ -9,3 +9,5 @@ coverage/
 
 # Test databases created by npm test / test:integration
 tmp/test-*.db
+
+tmp/*.db
