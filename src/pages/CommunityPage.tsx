@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router';
-import { Users, Lightbulb, Bug, Terminal, ExternalLink, LifeBuoy, ShieldCheck } from 'lucide-react';
+import { Terminal, ExternalLink, LifeBuoy, ShieldCheck } from 'lucide-react';
 import { BOT_COMMANDS, DISCORD_INVITE } from '../lib/community.ts';
 
 type Step = { title: string; text: string };
@@ -19,57 +19,6 @@ type PageContent = {
 };
 
 const PAGES: Record<string, PageContent> = {
-  '/lfg': {
-    eyebrow: 'Squad // Looking For Group',
-    title: 'Find a Squad',
-    icon: Users,
-    intro: 'Looking for people to play with? The NightRespawn Discord has a dedicated #lfg channel and Squad voice channels for teaming up.',
-    steps: [
-      { title: 'Join the Discord', text: 'Accept the invite and read the rules, then pick your roles (Gamer is the one for game nights and LFG calls).' },
-      { title: 'Post in #lfg', text: 'Say the game, platform, time and how many open slots you have.' },
-      { title: 'Hop in a Squad voice channel', text: 'Use the Squad (4) voice channel or Gaming once your group is ready.' }
-    ],
-    status: 'Coming soon: an /lfg command that posts a squad card with a "Join squad" button. Until then, post in #lfg by hand.',
-    links: [
-      { label: 'Server rules', to: '/rules' },
-      { label: 'Bot commands', to: '/commands' }
-    ],
-    discordCta: 'Join the Discord'
-  },
-  '/feedback': {
-    eyebrow: 'Feedback // Ideas',
-    title: 'Share Feedback',
-    icon: Lightbulb,
-    intro: 'Have an idea for the site, the bot or the Discord server? Tell us in the Discord #feedback channel.',
-    steps: [
-      { title: 'Join the Discord', text: 'You need to be in the server to post in #feedback.' },
-      { title: 'Run /feedback', text: 'Enter a title and a description. The bot posts it as a clean embed in #feedback.' },
-      { title: 'Not on Discord?', text: 'Open a ticket from the Support page instead (sign-in required).' }
-    ],
-    status: 'Coming soon: vote buttons on #feedback posts so members can back the ideas they like.',
-    links: [
-      { label: 'Support', to: '/support' },
-      { label: 'Report a bug', to: '/bugs' }
-    ],
-    discordCta: 'Open the Discord'
-  },
-  '/bugs': {
-    eyebrow: 'Bug Reports // QA',
-    title: 'Report a Bug',
-    icon: Bug,
-    intro: 'Found something broken on the site, the bot or in the server? Report it so it can be fixed.',
-    steps: [
-      { title: 'Join the Discord', text: 'You need to be in the server to post in #bug-reports.' },
-      { title: 'Run /bug', text: 'Give a short title and the steps to reproduce it. Include your device and browser if it is a site bug.' },
-      { title: 'Prefer private?', text: 'Open a ticket from the Support page (sign-in required).' }
-    ],
-    status: 'Coming soon: status buttons on #bug-reports posts to show whether a bug is open, being investigated or fixed.',
-    links: [
-      { label: 'Support', to: '/support' },
-      { label: 'Share feedback', to: '/feedback' }
-    ],
-    discordCta: 'Open the Discord'
-  },
   '/commands': {
     eyebrow: 'Bot // Commands',
     title: 'NightRespawn Bot Commands',

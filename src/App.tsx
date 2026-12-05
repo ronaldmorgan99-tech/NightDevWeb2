@@ -69,6 +69,7 @@ const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage')
 const AdminIntegrationsPage = lazy(() => import('./pages/admin/AdminIntegrationsPage'));
 const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
 const AdminContentPage = lazy(() => import('./pages/admin/AdminContentPage'));
+const AdminSubmissionsPage = lazy(() => import('./pages/admin/AdminSubmissionsPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const StorePage = lazy(() => import('./pages/StorePage'));
@@ -81,6 +82,9 @@ const CreateThreadPage = lazy(() => import('./pages/CreateThreadPage'));
 const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const DiscordPage = lazy(() => import('./pages/DiscordPage'));
 const CommunityPage = lazy(() => import('./pages/CommunityPage'));
+const LfgPage = lazy(() => import('./pages/LfgPage'));
+const FeedbackPage = lazy(() => import('./pages/FeedbackPage'));
+const BugReportPage = lazy(() => import('./pages/BugReportPage'));
 const ServersPage = lazy(() => import('./pages/ServersPage'));
 const NewsPage = lazy(() => import('./pages/NewsPage'));
 const StudioUnavailablePage = lazy(() => import('./pages/ComingSoonPage'));
@@ -218,9 +222,9 @@ export default function App() {
                 <Route path="messages" element={<Suspense fallback={<LoadingFallback />}><MessagesPage /></Suspense>} />
                 <Route path="discord" element={<Suspense fallback={<LoadingFallback />}><DiscordPage /></Suspense>} />
                 {/* Deep-link destinations for the Discord bot (welcome DM, /site, /lfg, feedback, bugs, tickets). */}
-                <Route path="lfg" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
-                <Route path="feedback" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
-                <Route path="bugs" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
+                <Route path="lfg" element={<Suspense fallback={<LoadingFallback />}><LfgPage /></Suspense>} />
+                <Route path="feedback" element={<Suspense fallback={<LoadingFallback />}><FeedbackPage /></Suspense>} />
+                <Route path="bugs" element={<Suspense fallback={<LoadingFallback />}><BugReportPage /></Suspense>} />
                 <Route path="commands" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
                 <Route path="tickets" element={<Navigate to="/support" replace />} />
                 {/* /site is the bot's "link to the website" target; it lands on the home page. */}
@@ -251,6 +255,7 @@ export default function App() {
                 <Route path="support" element={<Suspense fallback={<LoadingFallback />}><AdminSupportPage /></Suspense>} />
                 <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><AdminSettingsPage /></Suspense>} />
                 <Route path="content" element={<Suspense fallback={<LoadingFallback />}><AdminContentPage /></Suspense>} />
+                <Route path="submissions" element={<Suspense fallback={<LoadingFallback />}><AdminSubmissionsPage /></Suspense>} />
               </Route>
             </Routes>
           </HashRouter>

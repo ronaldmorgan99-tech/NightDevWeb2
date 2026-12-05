@@ -585,6 +585,59 @@ export async function initDb() {
     )
   `);
 
+  // LFG board: posts expire on their own (expires_at) and members join/leave them.
+  await run(`
+    CREATE TABLE IF NOT EXISTS lfg_posts (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      author_id INTEGER NOT NULL,
+      game TEXT NOT NULL,
+      mode TEXT NOT NULL,
+      slots INTEGER NOT NULL,
+      discord_handle TEXT,
+      note TEXT,
+      status TEXT DEFAULT 'open',
+      expires_at DATETIME NOT NULL,
+      edited_at DATETIME,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  await run(`
+    CREATE TABLE IF NOT EXISTS lfg_members (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      post_id INTEGER NOT NULL,
+      user_id INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (post_id) REFERENCES lfg_posts(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      UNIQUE(post_id, user_id)
+    )
+  `);
+
+  // Member feedback and bug reports (kind = 'feedback' | 'bug') with a staff workflow:
+  // new / reviewing / planned / fixed / closed. staff_note is internal and never shown to members.
+  await run(`
+    CREATE TABLE IF NOT EXISTS member_submissions (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      kind TEXT NOT NULL,
+      category TEXT,
+      title TEXT NOT NULL,
+      message TEXT,
+      steps TEXT,
+      expected TEXT,
+      actual TEXT,
+      page_url TEXT,
+      status TEXT DEFAULT 'new',
+      staff_note TEXT,
+      reviewed_by INTEGER,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
   // Moderation Audit Log
   await run(`
     CREATE TABLE IF NOT EXISTS moderation_actions (

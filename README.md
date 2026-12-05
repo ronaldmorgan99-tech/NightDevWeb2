@@ -65,6 +65,15 @@ Forum permission rules live in [`src/lib/forumPermissions.ts`](src/lib/forumPerm
 
 The catalog and payment API routes exist (`/api/payments/stripe/*`, `/api/payments/paypal/*`). The Store page still **simulates** confirmation: it does not present Stripe Elements or a PayPal approval redirect. `MOCK_PAYMENTS=1` returns fake payment intents and orders. The real Stripe and PayPal SDK paths run when provider credentials are set, and webhook signature checks exist (`STRIPE_WEBHOOK_SECRET`, `PAYPAL_WEBHOOK_ID`). That is not yet a complete production checkout. The admin Settings → Economy tab is still "Under Construction".
 
+### Community tools (LFG, feedback, bugs)
+
+`/#/lfg`, `/#/feedback` and `/#/bugs` are real features now. The old Discord how-to is kept as a small collapsible note on each page.
+
+- **LFG board** (`/#/lfg`): anyone can view; signed-in, non-suspended members can post (game defaults to "NightRespawn servers", mode or activity, slots needed, optional Discord handle and note, and a 1, 3 or 6 hour lifetime). Posts disappear when `expires_at` passes. Members join and leave; the card shows joined/slots and a **Full** badge, and joining is a conditional insert so a post cannot be overfilled. Authors can edit or close their own post (slots cannot drop below the joined count); staff can remove any post, which writes a `remove_lfg_post` audit entry. Discord handles are only shown to signed-in viewers. Limits: 3 active posts and 6 posts per hour per user.
+- **Feedback / bugs** (`/#/feedback`, `/#/bugs`): signed-in members send feedback (category + message) or a bug report (title, steps, expected, actual, optional http(s) page URL) and see their own submissions with a status. Limits: 5 per hour and 20 per day per user.
+- **Staff queue** (`/#/admin/submissions`, admins and moderators): filter by type and status, set the status (new / reviewing / planned / fixed / closed) and add an internal staff note that members never see. Status changes are audited as `submission_status`, note edits as `submission_note`.
+- Everything is shared code: `src/lib/communityRoutes.ts` is registered by both `server.ts` and `api/[...path].ts`, with logic in `src/lib/lfg.ts` and `src/lib/submissions.ts`. Roles are re-read from the database on each request; login, sessions and role granting are untouched. Tables (`lfg_posts`, `lfg_members`, `member_submissions`) are created by the idempotent seed. Text goes through `sanitizeUserText`, like forum posts, and write endpoints have per-user burst limits plus the database caps above (the burst limiter is per server instance on Vercel, so the database caps are the durable limit). Support tickets are unchanged.
+
 ### Admin
 
 `/#/admin` is the operator back office: users and roles, moderation, sectors/forums, tags, store catalog, integrations (including `steam_api_key`), analytics, support tickets, and site settings.

@@ -346,9 +346,154 @@ async function runStaffContentScenario(label, baseUrl) {
   }
   expectStatus(`[${label}] moderator reads health`, await moderator.call('/api/admin/health'), 200);
 
+  await runCommunityBoardScenario(label, { anon, author, member, moderator, admin });
   console.log(`✅ [${label}] Staff content scenario passed`);
 }
 
+
+/**
+ * LFG board, feedback / bug reports and the staff queue. Reuses the staff-scenario users (registering
+ * more would trip the credential rate limit). Expiry itself is covered by unit tests with an injected clock.
+ */
+async function runCommunityBoardScenario(label, { anon, author, member, moderator, admin }) {
+  console.log(`⏳ [${label}] Community tools: LFG board, feedback, bugs, staff queue...`);
+  const lfgBody = { game: 'NightRespawn servers', mode: 'Night raid', slots: 2, discord_handle: '@raider.one', note: 'Mics on <b>please</b>', duration_hours: 3 };
+
+  // Anonymous can read the board but not post, join or submit.
+  let r = await anon.call('/api/lfg');
+  expectStatus(`[${label}] anonymous reads LFG board`, r, 200);
+  if (!Array.isArray(r.body?.posts) || r.body.viewer?.signed_in !== false || r.body.viewer?.can_post !== false) {
+    throw new Error(`[${label}] unexpected anonymous board payload: ${JSON.stringify(r.body)}`);
+  }
+  await anon.refreshCsrf();
+  expectStatus(`[${label}] anonymous cannot post LFG`, await anon.call('/api/lfg', { method: 'POST', json: lfgBody }), 401);
+  expectStatus(`[${label}] anonymous cannot submit feedback`, await anon.call('/api/feedback', { method: 'POST', json: { category: 'site', message: 'Anonymous feedback here' } }), 401);
+  expectStatus(`[${label}] anonymous cannot see queue`, await anon.call('/api/admin/submissions'), 401);
+
+  // Validation.
+  expectStatus(`[${label}] LFG needs a mode`, await author.call('/api/lfg', { method: 'POST', json: { ...lfgBody, mode: '' } }), 400);
+  expectStatus(`[${label}] LFG slots out of range`, await author.call('/api/lfg', { method: 'POST', json: { ...lfgBody, slots: 99 } }), 400);
+  expectStatus(`[${label}] LFG duration must be 1, 3 or 6`, await author.call('/api/lfg', { method: 'POST', json: { ...lfgBody, duration_hours: 2 } }), 400);
+
+  // Create, sanitize, expiry window.
+  r = await author.call('/api/lfg', { method: 'POST', json: lfgBody });
+  expectStatus(`[${label}] member creates LFG post`, r, 201);
+  const postId = r.body.id;
+  const hoursAhead = (new Date(`${String(r.body.expires_at).replace(' ', 'T')}Z`).getTime() - Date.now()) / 3600000;
+  if (hoursAhead < 2.9 || hoursAhead > 3.1) throw new Error(`[${label}] expected ~3h expiry, got ${hoursAhead}h`);
+
+  r = await anon.call('/api/lfg');
+  let post = r.body.posts.find((p) => p.id === postId);
+  if (!post) throw new Error(`[${label}] new post missing from board`);
+  if (post.discord_handle !== null) throw new Error(`[${label}] anonymous viewers must not see Discord handles`);
+  if (/<b>/.test(post.note)) throw new Error(`[${label}] note was not sanitized: ${post.note}`);
+  r = await member.call('/api/lfg');
+  post = r.body.posts.find((p) => p.id === postId);
+  if (post.discord_handle !== 'raider.one') throw new Error(`[${label}] signed-in viewers should see the Discord handle, got ${post.discord_handle}`);
+
+  // Join / leave / Full.
+  expectStatus(`[${label}] author cannot join own post`, await author.call(`/api/lfg/${postId}/join`, { method: 'POST' }), 400);
+  r = await member.call(`/api/lfg/${postId}/join`, { method: 'POST' });
+  expectStatus(`[${label}] member joins`, r, 200);
+  if (r.body.joined_count !== 1 || r.body.is_full) throw new Error(`[${label}] expected 1/2 and not full: ${JSON.stringify(r.body)}`);
+  expectStatus(`[${label}] joining twice is rejected`, await member.call(`/api/lfg/${postId}/join`, { method: 'POST' }), 409);
+  r = await moderator.call(`/api/lfg/${postId}/join`, { method: 'POST' });
+  expectStatus(`[${label}] second member joins`, r, 200);
+  if (r.body.joined_count !== 2 || r.body.is_full !== true) throw new Error(`[${label}] expected Full at 2/2: ${JSON.stringify(r.body)}`);
+  expectStatus(`[${label}] full post rejects a third join`, await admin.call(`/api/lfg/${postId}/join`, { method: 'POST' }), 409);
+  expectStatus(`[${label}] author cannot cut slots below joined`, await author.call(`/api/lfg/${postId}`, { method: 'PATCH', json: { slots: 1 } }), 400);
+  r = await member.call(`/api/lfg/${postId}/leave`, { method: 'POST' });
+  expectStatus(`[${label}] member leaves`, r, 200);
+  if (r.body.joined_count !== 1 || r.body.is_full) throw new Error(`[${label}] leaving should free a slot: ${JSON.stringify(r.body)}`);
+  expectStatus(`[${label}] leaving when not joined is rejected`, await member.call(`/api/lfg/${postId}/leave`, { method: 'POST' }), 409);
+
+  // Author edit / close, others cannot.
+  expectStatus(`[${label}] other member cannot edit`, await member.call(`/api/lfg/${postId}`, { method: 'PATCH', json: { mode: 'Hijack' } }), 403);
+  expectStatus(`[${label}] staff cannot edit another author's post`, await moderator.call(`/api/lfg/${postId}`, { method: 'PATCH', json: { mode: 'Hijack' } }), 403);
+  expectStatus(`[${label}] author edits post`, await author.call(`/api/lfg/${postId}`, { method: 'PATCH', json: { mode: 'Night raid (late)', slots: 4 } }), 200);
+  r = await anon.call('/api/lfg');
+  post = r.body.posts.find((p) => p.id === postId);
+  if (post.mode !== 'Night raid (late)' || post.slots !== 4 || !post.edited_at) throw new Error(`[${label}] edit not applied: ${JSON.stringify(post)}`);
+  expectStatus(`[${label}] other member cannot close`, await member.call(`/api/lfg/${postId}`, { method: 'PATCH', json: { status: 'closed' } }), 403);
+
+  // Staff removal + audit; members cannot remove.
+  expectStatus(`[${label}] member cannot remove posts`, await member.call(`/api/lfg/${postId}`, { method: 'DELETE' }), 403);
+  expectStatus(`[${label}] anonymous cannot remove posts`, await anon.call(`/api/lfg/${postId}`, { method: 'DELETE' }), 401);
+  expectStatus(`[${label}] moderator removes post`, await moderator.call(`/api/lfg/${postId}`, { method: 'DELETE', json: { reason: 'Spam' } }), 200);
+  r = await anon.call('/api/lfg');
+  if (r.body.posts.some((p) => p.id === postId)) throw new Error(`[${label}] removed post still on the board`);
+  expectStatus(`[${label}] joining a removed post is a 404`, await member.call(`/api/lfg/${postId}/join`, { method: 'POST' }), 404);
+
+  // Author closes their own post; per-user active cap.
+  r = await author.call('/api/lfg', { method: 'POST', json: { ...lfgBody, duration_hours: 1 } });
+  expectStatus(`[${label}] author posts again`, r, 201);
+  const closeId = r.body.id;
+  expectStatus(`[${label}] author closes own post`, await author.call(`/api/lfg/${closeId}`, { method: 'PATCH', json: { status: 'closed' } }), 200);
+  r = await anon.call('/api/lfg');
+  if (r.body.posts.some((p) => p.id === closeId)) throw new Error(`[${label}] closed post still on the board`);
+  expectStatus(`[${label}] closed post cannot be joined`, await member.call(`/api/lfg/${closeId}/join`, { method: 'POST' }), 409);
+  for (let i = 0; i < 3; i += 1) {
+    expectStatus(`[${label}] active post ${i + 1}`, await author.call('/api/lfg', { method: 'POST', json: { ...lfgBody, duration_hours: 1 } }), 201);
+  }
+  expectStatus(`[${label}] 4th active post hits the cap`, await author.call('/api/lfg', { method: 'POST', json: lfgBody }), 429);
+
+  // Feedback and bugs: validation, submit, members see only their own.
+  expectStatus(`[${label}] feedback needs a category`, await member.call('/api/feedback', { method: 'POST', json: { message: 'A message that is long enough' } }), 400);
+  expectStatus(`[${label}] feedback message too short`, await member.call('/api/feedback', { method: 'POST', json: { category: 'site', message: 'short' } }), 400);
+  expectStatus(`[${label}] bug page URL must be http(s)`, await member.call('/api/bugs', { method: 'POST', json: { title: 'Broken page', steps: 'Open the page', expected: 'It loads', actual: 'It crashes', page_url: 'javascript:alert(1)' } }), 400);
+  r = await member.call('/api/feedback', { method: 'POST', json: { category: 'servers', message: 'Please add a <i>second</i> map to the pilot server' } });
+  expectStatus(`[${label}] member sends feedback`, r, 201);
+  const feedbackId = r.body.id;
+  r = await member.call('/api/bugs', { method: 'POST', json: { title: 'Thread page crashes', steps: '1. Open a thread\n2. Click edit', expected: 'Edit box opens', actual: 'Blank screen', page_url: 'https://night-dev-web2.vercel.app/#/threads/1' } });
+  expectStatus(`[${label}] member sends bug report`, r, 201);
+  const bugId = r.body.id;
+  expectStatus(`[${label}] another member sends feedback`, await author.call('/api/feedback', { method: 'POST', json: { category: 'other', message: 'The author is sending this one' } }), 201);
+
+  r = await member.call('/api/submissions/mine');
+  expectStatus(`[${label}] member lists own submissions`, r, 200);
+  const mine = r.body.items;
+  if (mine.length !== 2 || !mine.every((i) => i.status === 'new') || mine.some((i) => 'staff_note' in i)) {
+    throw new Error(`[${label}] member list wrong or leaks staff_note: ${JSON.stringify(mine)}`);
+  }
+  if (/<i>/.test(mine.find((i) => i.id === feedbackId).message)) throw new Error(`[${label}] feedback was not sanitized`);
+  r = await member.call('/api/submissions/mine?kind=bug');
+  if (r.body.items.length !== 1 || r.body.items[0].id !== bugId) throw new Error(`[${label}] kind filter failed`);
+  expectStatus(`[${label}] anonymous cannot list own submissions`, await anon.call('/api/submissions/mine'), 401);
+
+  // Staff queue: staff only, filter, status + note, audit.
+  expectStatus(`[${label}] member cannot see the queue`, await member.call('/api/admin/submissions'), 403);
+  expectStatus(`[${label}] member cannot change status`, await member.call(`/api/admin/submissions/${bugId}`, { method: 'PATCH', json: { status: 'fixed' } }), 403);
+  r = await moderator.call('/api/admin/submissions');
+  expectStatus(`[${label}] moderator reads the queue`, r, 200);
+  if (r.body.items.length < 3 || r.body.counts.new < 3) throw new Error(`[${label}] queue missing items: ${JSON.stringify(r.body.counts)}`);
+  r = await moderator.call('/api/admin/submissions?kind=bug&status=new');
+  if (!r.body.items.every((i) => i.kind === 'bug' && i.status === 'new') || !r.body.items.some((i) => i.id === bugId)) throw new Error(`[${label}] queue filters failed`);
+  expectStatus(`[${label}] invalid status rejected`, await moderator.call(`/api/admin/submissions/${bugId}`, { method: 'PATCH', json: { status: 'done' } }), 400);
+  r = await moderator.call(`/api/admin/submissions/${bugId}`, { method: 'PATCH', json: { status: 'reviewing', staff_note: 'Reproduced on Firefox' } });
+  expectStatus(`[${label}] moderator sets status and note`, r, 200);
+  expectStatus(`[${label}] admin sets status`, await admin.call(`/api/admin/submissions/${bugId}`, { method: 'PATCH', json: { status: 'fixed' } }), 200);
+  expectStatus(`[${label}] unknown submission is a 404`, await admin.call('/api/admin/submissions/999999', { method: 'PATCH', json: { status: 'fixed' } }), 404);
+  r = await member.call('/api/submissions/mine?kind=bug');
+  if (r.body.items[0].status !== 'fixed' || 'staff_note' in r.body.items[0]) throw new Error(`[${label}] member should see the new status and no note: ${JSON.stringify(r.body.items[0])}`);
+
+  r = await admin.call('/api/admin/audit-log');
+  expectStatus(`[${label}] audit log (community)`, r, 200);
+  const rows = Array.isArray(r.body) ? r.body : [];
+  const has = (action, target, id) => rows.some((row) => row.action_type === action && row.target_type === target && Number(row.target_id) === id);
+  for (const [action, target, id] of [['remove_lfg_post', 'lfg_post', postId], ['submission_status', 'submission', bugId], ['submission_note', 'submission', bugId]]) {
+    if (!has(action, target, id)) throw new Error(`[${label}] audit log missing ${action} for ${id}`);
+  }
+  if (rows.filter((row) => row.action_type === 'submission_status' && Number(row.target_id) === bugId).length !== 2) {
+    throw new Error(`[${label}] expected two audited status changes for bug ${bugId}`);
+  }
+
+  // Suspended accounts cannot use the tools (roles are re-read live).
+  const memberId = (await member.call('/api/auth/me')).body?.user?.id;
+  expectStatus(`[${label}] admin suspends member`, await admin.call(`/api/admin/users/${memberId}/role`, { method: 'PATCH', json: { role: 'suspended' } }), 200);
+  expectStatus(`[${label}] suspended member cannot post LFG`, await member.call('/api/lfg', { method: 'POST', json: lfgBody }), 403);
+  expectStatus(`[${label}] suspended member cannot submit feedback`, await member.call('/api/feedback', { method: 'POST', json: { category: 'site', message: 'Suspended and sending' } }), 403);
+  console.log(`✅ [${label}] Community board scenario passed`);
+}
 
 async function verifyForumPermissions() {
   const expressDb = './tmp/test-forum-permissions-express.db';

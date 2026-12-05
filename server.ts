@@ -17,6 +17,7 @@ import { PUBLIC_SETTINGS_ALLOWLIST, isPublicSetting } from './src/lib/settingsAl
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from './src/lib/siteSettings';
 import { getAdminTrends } from './src/lib/adminTrends';
 import { getAdminHealth } from './src/lib/adminHealth';
+import { registerCommunityRoutes } from './src/lib/communityRoutes';
 import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from './src/lib/serverRules';
 import { sendWelcomeEmail } from './src/lib/mailer';
 import {
@@ -2268,6 +2269,9 @@ async function start() {
       res.status(500).json({ error: err.message });
     }
   });
+
+  // LFG board, member feedback / bug reports and the staff submission queue (shared with the Vercel API).
+  registerCommunityRoutes(app, { db, getTokenPayload: (req) => getUserFromToken(req) });
 
   app.get('/api/tickets/:id', authenticate, validateParams(idParamSchema), async (req: any, res) => {
     try {
