@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Test databases created by npm test / test:integration
+tmp/test-*.db

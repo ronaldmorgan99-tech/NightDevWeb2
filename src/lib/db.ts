@@ -2,6 +2,7 @@ import { createRequire } from 'module';
 import mysql from 'mysql2/promise';
 import { createClient, type Client as LibsqlClient } from '@libsql/client';
 import path from 'path';
+import { DEFAULT_SERVER_RULES } from './serverRules.js';
 
 const require = createRequire(import.meta.url);
 
@@ -373,6 +374,33 @@ export async function initDb() {
       }
     }
   }
+
+  // Additive, idempotent columns that record staff edits (shown as "Edited by staff" in the forum).
+  const ensureColumn = async (table: string, column: string, sqliteDef: string, mysqlDef: string) => {
+    if (!(db instanceof MySQLWrapper)) {
+      const columns = await db.query<any>(`PRAGMA table_info(${table})`);
+      if (columns.some((item) => columnName(item) === column)) return;
+      try {
+        await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${sqliteDef}`);
+      } catch (error: any) {
+        if (!/duplicate column name/i.test(String(error?.message || error))) throw error;
+      }
+      return;
+    }
+    const existing = await db.queryOne<any>(
+      'SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+      [table, column]
+    );
+    if (existing) return;
+    try {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${mysqlDef}`);
+    } catch (error: any) {
+      if (!/duplicate column/i.test(String(error?.message || error))) throw error;
+    }
+  };
+  await ensureColumn('posts', 'edited_by', 'INTEGER NULL', 'INT NULL');
+  await ensureColumn('posts', 'edited_by_staff', 'INTEGER DEFAULT 0', 'TINYINT DEFAULT 0');
+  await ensureColumn('threads', 'title_edited_by_staff', 'INTEGER DEFAULT 0', 'TINYINT DEFAULT 0');
 
   // Tags
   await run(`
@@ -776,6 +804,7 @@ export async function initDb() {
     { key: 'site_name', value: 'NightRespawn' },
     { key: 'site_description', value: 'Digital Underground' },
     { key: 'primary_accent_color', value: '#00f3ff' },
+    { key: 'server_rules', value: JSON.stringify(DEFAULT_SERVER_RULES) },
     { key: 'x_account_url', value: 'https://x.com/ronaldmorg69897' },
     { key: 'network_servers', value: '[]' }
   ];

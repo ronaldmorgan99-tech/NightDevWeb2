@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router';
 import { ShieldCheck, Lock, FileText, LifeBuoy } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
 import { SERVER_RULES, DISCORD_INVITE } from '../lib/community.ts';
+import { apiJson } from '../lib/api';
 
 type InfoContent = {
   title: string;
@@ -58,6 +60,16 @@ export default function InfoPage() {
   const content = INFO_CONTENT[location.pathname] ?? INFO_CONTENT['/rules'];
   const Icon = content.icon;
 
+  // The rules list is edited by staff in Admin > Content. Show the built-in text until the stored list loads.
+  const isRules = location.pathname === '/rules' || !INFO_CONTENT[location.pathname];
+  const { data: storedRules } = useQuery<{ rules: string[] }>({
+    queryKey: ['public-rules'],
+    queryFn: () => apiJson<{ rules: string[] }>('/api/rules'),
+    enabled: isRules,
+    staleTime: 60_000
+  });
+  const listItems = isRules && storedRules?.rules?.length ? storedRules.rules : content.list?.items ?? [];
+
   return (
     <div className="max-w-3xl mx-auto pb-20 space-y-8">
       <section className="cyber-card p-8 md:p-12 border-neon-cyan/20">
@@ -77,7 +89,7 @@ export default function InfoPage() {
               <div className="space-y-3">
                 <h2 className="text-xs font-black uppercase tracking-widest text-neon-cyan">{content.list.heading}</h2>
                 <ol className="list-decimal pl-5 space-y-2 text-sm leading-7 text-zinc-400 marker:text-neon-cyan">
-                  {content.list.items.map((item) => (
+                  {listItems.map((item) => (
                     <li key={item}>{item}</li>
                   ))}
                 </ol>

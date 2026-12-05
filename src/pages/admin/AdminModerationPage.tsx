@@ -246,7 +246,7 @@ const AdminModerationPage: React.FC = () => {
                     </td>
                     <td className="px-6 py-4">
                       <div className="text-xs text-zinc-400">
-                        <span className="capitalize">{log.target_type}</span> #{log.target_id}
+                        <span className="capitalize">{log.target_type}</span>{log.target_type === 'rules' ? '' : ` #${log.target_id}`}
                       </div>
                     </td>
                     <td className="px-6 py-4">

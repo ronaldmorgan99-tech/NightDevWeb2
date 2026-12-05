@@ -16,6 +16,7 @@ import { z } from 'zod';
 import { PUBLIC_SETTINGS_ALLOWLIST, isPublicSetting } from './src/lib/settingsAllowlist';
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from './src/lib/siteSettings';
 import { getAdminTrends } from './src/lib/adminTrends';
+import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from './src/lib/serverRules';
 import { sendWelcomeEmail } from './src/lib/mailer';
 import {
   capturePayPalOrder,
@@ -43,6 +44,8 @@ import {
   deniedResponse,
   isContentChange,
   isStaffRole,
+  isStaffEditOfOthers,
+  canEditRules,
   loadForumActor,
   type ForumActor,
   type PermissionResult
@@ -148,6 +151,7 @@ const postUpdateSchema = z.object({
 });
 
 const threadUpdateSchema = z.object({
+  title: z.string().trim().min(3).max(200).optional(),
   is_pinned: moderationFlagSchema,
   is_locked: moderationFlagSchema,
   is_solved: moderationFlagSchema,
@@ -978,7 +982,7 @@ async function start() {
   const createModerationAction = async (
     moderatorId: number,
     actionType: string,
-    targetType: 'post' | 'thread' | 'user',
+    targetType: 'post' | 'thread' | 'user' | 'rules',
     targetId: number,
     reason?: string
   ) => {
@@ -1660,6 +1664,16 @@ async function start() {
         // edited_at tracks real content edits only, never moderation-only hide/unhide.
         if (isContentChange(post.content, sanitized)) {
           updates.push('edited_at = CURRENT_TIMESTAMP');
+          // Record who edited and whether it was staff editing someone else's post ("Edited by staff").
+          const staffEdit = isStaffEditOfOthers(actor, post.author_id);
+          updates.push('edited_by = ?', 'edited_by_staff = ?');
+          params.push(actor.id, staffEdit ? 1 : 0);
+          if (staffEdit) {
+            moderationEvents.push({
+              action: 'edit_post',
+              reason: `Post content edited by staff via /api/posts/:id PATCH. Previous text: ${String(post.content ?? '').slice(0, 300)}`
+            });
+          }
         }
       }
       if (is_hidden !== undefined) {
@@ -1697,7 +1711,7 @@ async function start() {
         }
       }
 
-      const updated = await db.queryOne<any>('SELECT id, edited_at, is_hidden, is_deleted FROM posts WHERE id = ?', [req.params.id]);
+      const updated = await db.queryOne<any>('SELECT id, edited_at, edited_by_staff, is_hidden, is_deleted FROM posts WHERE id = ?', [req.params.id]);
       res.json({ success: true, post: updated });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -1705,7 +1719,7 @@ async function start() {
   });
 
   app.patch('/api/threads/:id', authenticate, validateParams(idParamSchema), validateBody(threadUpdateSchema), async (req: any, res) => {
-    const { is_pinned, is_locked, is_solved, is_hidden } = req.body;
+    const { title, is_pinned, is_locked, is_solved, is_hidden } = req.body;
     try {
       const actor = await requireForumActor(req, res);
       if (!actor) return;
@@ -1713,7 +1727,7 @@ async function start() {
       if (!thread) return res.status(404).json({ error: 'Thread not found' });
 
       // Pin/lock/hide: staff. Solve: thread author or staff.
-      const permission = canUpdateThread(actor, thread, { is_pinned, is_locked, is_solved, is_hidden });
+      const permission = canUpdateThread(actor, thread, { title, is_pinned, is_locked, is_solved, is_hidden });
       if (!permission.allowed) return sendPermissionDenied(res, permission);
       const isStaff = isStaffRole(actor.role);
 
@@ -1721,6 +1735,20 @@ async function start() {
       const params: any[] = [];
       const moderationEvents: Array<{ action: string; reason: string }> = [];
 
+      if (title !== undefined) {
+        const cleanTitle = sanitizeUserText(title);
+        if (cleanTitle.length < 3) {
+          return res.status(400).json({ error: 'Title must be at least 3 characters' });
+        }
+        if (cleanTitle !== thread.title) {
+          updates.push('title = ?', 'title_edited_by_staff = ?');
+          params.push(cleanTitle, isStaffEditOfOthers(actor, thread.author_id) ? 1 : 0);
+          moderationEvents.push({
+            action: 'edit_thread',
+            reason: `Thread title edited by staff via /api/threads/:id PATCH. Previous title: ${String(thread.title ?? '').slice(0, 200)}`
+          });
+        }
+      }
       if (is_pinned !== undefined) {
         updates.push('is_pinned = ?');
         params.push(is_pinned ? 1 : 0);
@@ -2349,6 +2377,33 @@ async function start() {
         ORDER BY m.created_at DESC
       `);
       res.json(logs);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Rules page content. Public read; staff (admin or moderator) edit, with an audit-log entry.
+  app.get('/api/rules', async (_req, res) => {
+    try {
+      res.json({ rules: await getServerRules(db) });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.put('/api/admin/rules', authenticate, async (req: any, res) => {
+    try {
+      const actor = await requireForumActor(req, res);
+      if (!actor) return;
+      const permission = canEditRules(actor);
+      if (!permission.allowed) return sendPermissionDenied(res, permission);
+      const parsed = validateRulesInput(req.body?.rules);
+      if (parsed.ok === false) {
+        return res.status(400).json({ error: parsed.error });
+      }
+      await upsertSiteSetting(db, SERVER_RULES_KEY, JSON.stringify(parsed.rules));
+      await createModerationAction(actor.id, 'edit_rules', 'rules', 0, `Rules page updated (${parsed.rules.length} rules)`);
+      res.json({ success: true, rules: parsed.rules });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
