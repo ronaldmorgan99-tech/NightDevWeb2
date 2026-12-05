@@ -222,6 +222,8 @@ export default function App() {
                 <Route path="bugs" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
                 <Route path="commands" element={<Suspense fallback={<LoadingFallback />}><CommunityPage /></Suspense>} />
                 <Route path="tickets" element={<Navigate to="/support" replace />} />
+                {/* /site is the bot's "link to the website" target; it lands on the home page. */}
+                <Route path="site" element={<Navigate to="/" replace />} />
                 <Route path="servers" element={<Suspense fallback={<LoadingFallback />}><ServersPage /></Suspense>} />
                 <Route path="news" element={<Suspense fallback={<LoadingFallback />}><NewsPage /></Suspense>} />
                 <Route path="login" element={<Suspense fallback={<LoadingFallback />}><LoginPage /></Suspense>} />

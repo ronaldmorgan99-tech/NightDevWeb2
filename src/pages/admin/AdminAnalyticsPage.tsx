@@ -1,12 +1,13 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiJson } from '../../lib/api';
+import TrendBadge from '../../components/TrendBadge';
+import type { AdminTrends, Trend } from '../../lib/adminTrends';
 import { 
   Users, 
   MessageSquare, 
   DollarSign,
-  Activity,
-  ArrowUpRight
+  Activity
 } from 'lucide-react';
 import { 
   AreaChart, 
@@ -31,6 +32,7 @@ interface AnalyticsResponse {
   };
   registrations?: Array<{ date: string; count: number }>;
   orders?: Array<{ date: string; revenue: number }>;
+  trends?: Partial<AdminTrends> | null;
 }
 
 const AdminAnalyticsPage: React.FC = () => {
@@ -44,11 +46,12 @@ const AdminAnalyticsPage: React.FC = () => {
   const registrations = Array.isArray(data?.registrations) ? data!.registrations : [];
   const orders = Array.isArray(data?.orders) ? data!.orders : [];
 
-  const stats = [
-    { label: 'Total Operatives', value: statsData.users ?? 0, icon: Users, color: 'text-neon-cyan', glow: 'neon-glow-cyan' },
-    { label: 'Network Traffic', value: statsData.posts ?? 0, icon: MessageSquare, color: 'text-neon-purple', glow: 'neon-glow-purple' },
-    { label: 'Active Sectors', value: statsData.threads ?? 0, icon: Activity, color: 'text-neon-green', glow: 'neon-glow-green' },
-    { label: 'Black Market Revenue', value: `${(statsData.revenue ?? 0).toFixed(2)} CR`, icon: DollarSign, color: 'text-neon-yellow', glow: 'neon-glow-yellow' },
+  const trends = data?.trends;
+  const stats: Array<{ label: string; value: number | string; icon: React.ComponentType<{ className?: string }>; color: string; glow: string; trend?: Trend | null; trendLabel: string }> = [
+    { label: 'Total Operatives', value: statsData.users ?? 0, icon: Users, color: 'text-neon-cyan', glow: 'neon-glow-cyan', trend: trends?.users, trendLabel: 'New users' },
+    { label: 'Network Traffic', value: statsData.posts ?? 0, icon: MessageSquare, color: 'text-neon-purple', glow: 'neon-glow-purple', trend: trends?.posts, trendLabel: 'New posts' },
+    { label: 'Active Sectors', value: statsData.threads ?? 0, icon: Activity, color: 'text-neon-green', glow: 'neon-glow-green', trend: trends?.threads, trendLabel: 'New threads' },
+    { label: 'Black Market Revenue', value: `${(statsData.revenue ?? 0).toFixed(2)} CR`, icon: DollarSign, color: 'text-neon-yellow', glow: 'neon-glow-yellow', trend: trends?.revenue, trendLabel: 'Revenue' },
   ];
 
   return (
@@ -78,9 +81,7 @@ const AdminAnalyticsPage: React.FC = () => {
               <div className={`p-3 rounded-xl bg-white/5 border border-white/10 group-hover:border-current transition-colors ${stat.color}`}>
                 <stat.icon className="w-6 h-6" />
               </div>
-              <div className="flex items-center gap-1 text-[10px] font-black text-neon-green uppercase tracking-widest">
-                <ArrowUpRight className="w-3 h-3" /> 12%
-              </div>
+              <TrendBadge trend={stat.trend} windowDays={trends?.window_days} label={stat.trendLabel} />
             </div>
             <div className="space-y-1">
               <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{stat.label}</p>

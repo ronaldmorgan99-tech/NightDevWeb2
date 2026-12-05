@@ -56,7 +56,7 @@ These still affect people trying to join or vote, as of `25ea65c`:
 
 ### Finish public-site cleanup
 
-Wire or hide the dead Vote, Download Network Tool, and View Stats controls. Remove or compute the hardcoded "+12%" trend badge on the admin dashboard. Delete or route the orphaned `CategoryPage.tsx`.
+Wire or hide the dead Vote, Download Network Tool, and View Stats controls. Delete or route the orphaned `CategoryPage.tsx`.
 
 ### Make the site feel live (remaining)
 

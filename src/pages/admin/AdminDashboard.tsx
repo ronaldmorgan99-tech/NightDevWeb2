@@ -4,9 +4,7 @@ import {
   Users, 
   MessageSquare, 
   ShieldAlert, 
-  TrendingUp, 
   ArrowUpRight, 
-  ArrowDownRight,
   Activity,
   Clock,
   User,
@@ -18,6 +16,8 @@ import {
 import { motion } from 'motion/react';
 import { useAuth } from '../../context/AuthContext';
 import { apiJson } from '../../lib/api';
+import TrendBadge from '../../components/TrendBadge';
+import type { AdminTrends, Trend } from '../../lib/adminTrends';
 
 import { Link } from 'react-router';
 
@@ -26,6 +26,7 @@ interface Metrics {
   totalThreads: number;
   totalPosts: number;
   pendingReports: number;
+  trends?: Partial<AdminTrends> | null;
 }
 
 const AdminDashboard: React.FC = () => {
@@ -35,11 +36,11 @@ const AdminDashboard: React.FC = () => {
     queryFn: () => apiJson<Metrics | null>('/api/admin/metrics')
   });
 
-  const stats = [
-    { label: 'Total Operatives', value: metrics?.totalUsers || 0, icon: Users, color: 'text-neon-cyan', trend: '+12%' },
-    { label: 'Active Transmissions', value: metrics?.totalThreads || 0, icon: MessageSquare, color: 'text-neon-pink', trend: '+5%' },
-    { label: 'Data Packets', value: metrics?.totalPosts || 0, icon: Activity, color: 'text-neon-green', trend: '+18%' },
-    { label: 'Security Alerts', value: metrics?.pendingReports || 0, icon: ShieldAlert, color: 'text-neon-pink', trend: '-2%' },
+  const stats: Array<{ label: string; value: number; icon: React.ComponentType<{ className?: string }>; color: string; trend?: Trend | null; higherIsWorse?: boolean; trendLabel: string }> = [
+    { label: 'Total Operatives', value: metrics?.totalUsers || 0, icon: Users, color: 'text-neon-cyan', trend: metrics?.trends?.users, trendLabel: 'New users' },
+    { label: 'Active Transmissions', value: metrics?.totalThreads || 0, icon: MessageSquare, color: 'text-neon-pink', trend: metrics?.trends?.threads, trendLabel: 'New threads' },
+    { label: 'Data Packets', value: metrics?.totalPosts || 0, icon: Activity, color: 'text-neon-green', trend: metrics?.trends?.posts, trendLabel: 'New posts' },
+    { label: 'Security Alerts', value: metrics?.pendingReports || 0, icon: ShieldAlert, color: 'text-neon-pink', trend: metrics?.trends?.reports, higherIsWorse: true, trendLabel: 'New reports' },
   ];
 
   if (isLoading) return <div className="animate-pulse grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">{[1, 2, 3, 4].map(i => <div key={i} className="h-40 bg-white/5 rounded-3xl" />)}</div>;
@@ -65,10 +66,7 @@ const AdminDashboard: React.FC = () => {
               <div className={`p-3 rounded-xl bg-cyber-black border border-white/10 ${stat.color}`}>
                 <stat.icon className="w-6 h-6" />
               </div>
-              <div className={`flex items-center gap-1 text-[10px] font-black uppercase tracking-widest ${stat.trend.startsWith('+') ? 'text-neon-green' : 'text-neon-pink'}`}>
-                {stat.trend}
-                {stat.trend.startsWith('+') ? <TrendingUp className="w-4 h-4" /> : <TrendingUp className="w-4 h-4 rotate-180" />}
-              </div>
+              <TrendBadge trend={stat.trend} higherIsWorse={stat.higherIsWorse} windowDays={metrics?.trends?.window_days} label={stat.trendLabel} />
             </div>
             <h3 className="text-4xl font-black text-white italic tracking-tighter uppercase mb-1">{stat.value.toLocaleString()}</h3>
             <p className="text-zinc-600 text-[10px] font-black uppercase tracking-[0.2em]">{stat.label}</p>

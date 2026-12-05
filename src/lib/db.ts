@@ -775,6 +775,7 @@ export async function initDb() {
     { key: 'twitch_client_id', value: '' },
     { key: 'site_name', value: 'NightRespawn' },
     { key: 'site_description', value: 'Digital Underground' },
+    { key: 'primary_accent_color', value: '#00f3ff' },
     { key: 'x_account_url', value: 'https://x.com/ronaldmorg69897' },
     { key: 'network_servers', value: '[]' }
   ];

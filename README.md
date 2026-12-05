@@ -67,7 +67,12 @@ The catalog and payment API routes exist (`/api/payments/stripe/*`, `/api/paymen
 
 ### Admin
 
-`/#/admin` is the operator back office: users and roles, moderation, sectors/forums, tags, store catalog, integrations (including `steam_api_key`), analytics, support tickets, and site settings. Some analytics trend badges (for example "+12%") are still hardcoded.
+`/#/admin` is the operator back office: users and roles, moderation, sectors/forums, tags, store catalog, integrations (including `steam_api_key`), analytics, support tickets, and site settings.
+
+- **Trend badges** on the dashboard and analytics cards are real: new rows in the last 7 days compared with the 7 days before (`src/lib/adminTrends.ts`). With no earlier data there is no percentage, so no badge is shown.
+- **Settings storage:** the admin Settings and Uplinks pages write to the `site_settings` table with an upsert, restricted to the allowlist in `src/lib/settingsAllowlist.ts`. The Steam key (`STEAM_API_KEY` env first, then the admin `steam_api_key`) and the Discord webhook are read from the same table (`src/lib/siteSettings.ts`).
+- **Core Settings:** only the accent color changes the site today. Site name and description are saved but not shown anywhere yet. Maintenance mode, registrations, email verification, login attempts, session timeout, pagination, signatures, slogan and custom CSS are labelled **Not active yet**, are not saved, and do not affect login, registration or sessions.
+- `/#/site` redirects to the home page (a stable link target for the Discord bot).
 
 Known player-facing leftovers on the public site: the sidebar **Vote** button, the Servers page **Download Network Tool** button, and **View Stats** still have no click action. See [`docs/ai/incomplete-features-and-ideas-plan.md`](docs/ai/incomplete-features-and-ideas-plan.md).
 
