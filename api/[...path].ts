@@ -22,6 +22,7 @@ import {
 import { isPublicSetting } from '../src/lib/settingsAllowlist.js';
 import { normalizeAdminSettings, resolveDiscordWebhookSetting, upsertSiteSetting } from '../src/lib/siteSettings.js';
 import { getAdminTrends } from '../src/lib/adminTrends.js';
+import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from '../src/lib/serverRules.js';
 import { sanitizeUserText } from '../src/lib/sanitize.js';
 import { getLiveConfiguredServers } from '../src/lib/liveServers.js';
 import { createSteamAuthHandlers } from '../src/lib/steamAuth.js';
@@ -38,6 +39,8 @@ import {
   deniedResponse,
   isContentChange,
   isStaffRole,
+  canEditRules,
+  isStaffEditOfOthers,
   type PermissionResult
 } from '../src/lib/forumPermissions.js';
 
@@ -175,6 +178,7 @@ const postUpdateSchema = z.object({
   is_deleted: moderationFlagSchema
 });
 const threadUpdateSchema = z.object({
+  title: z.string().trim().min(3).max(200).optional(),
   is_pinned: moderationFlagSchema,
   is_locked: moderationFlagSchema,
   is_solved: moderationFlagSchema,
@@ -1288,6 +1292,16 @@ const postUpdateHandler = async (req: Request, res: Response) => {
       // edited_at tracks real content edits only, never moderation-only hide/unhide.
       if (isContentChange(post.content, sanitized)) {
         updates.push('edited_at = CURRENT_TIMESTAMP');
+        // Record who edited and whether it was staff editing someone else's post ("Edited by staff").
+        const staffEdit = isStaffEditOfOthers(user, post.author_id);
+        updates.push('edited_by = ?', 'edited_by_staff = ?');
+        params.push(user.id, staffEdit ? 1 : 0);
+        if (staffEdit) {
+          moderationEvents.push({
+            action: 'edit_post',
+            reason: `Post content edited by staff via /api/posts/:id PATCH. Previous text: ${String(post.content ?? '').slice(0, 300)}`
+          });
+        }
       }
     }
     if (is_hidden !== undefined) {
@@ -1323,7 +1337,7 @@ const postUpdateHandler = async (req: Request, res: Response) => {
       }
     }
 
-    const updated = await db.queryOne<any>('SELECT id, edited_at, is_hidden, is_deleted FROM posts WHERE id = ?', [req.params.id]);
+    const updated = await db.queryOne<any>('SELECT id, edited_at, edited_by_staff, is_hidden, is_deleted FROM posts WHERE id = ?', [req.params.id]);
     return res.json({ success: true, post: updated });
   } catch (err: any) {
     return res.status(500).json({ error: err?.message || 'Failed to update post' });
@@ -1335,7 +1349,7 @@ const threadUpdateHandler = async (req: Request, res: Response) => {
   const user = await requireAuthUser(req, res);
   if (!user) return;
 
-  const { is_pinned, is_locked, is_solved, is_hidden } = (req.body || {}) as z.infer<typeof threadUpdateSchema>;
+  const { title, is_pinned, is_locked, is_solved, is_hidden } = (req.body || {}) as z.infer<typeof threadUpdateSchema>;
   try {
     const thread = await db.queryOne<any>('SELECT * FROM threads WHERE id = ?', [req.params.id]);
     if (!thread) {
@@ -1343,7 +1357,7 @@ const threadUpdateHandler = async (req: Request, res: Response) => {
     }
 
     // Pin/lock/hide: staff. Solve: thread author or staff.
-    const permission = canUpdateThread(user, thread, { is_pinned, is_locked, is_solved, is_hidden });
+    const permission = canUpdateThread(user, thread, { title, is_pinned, is_locked, is_solved, is_hidden });
     if (!permission.allowed) return sendPermissionDenied(res, permission);
     const isStaff = isStaffRole(user.role);
 
@@ -1361,6 +1375,20 @@ const threadUpdateHandler = async (req: Request, res: Response) => {
         });
       }
     };
+    if (title !== undefined) {
+      const cleanTitle = sanitizeUserText(title);
+      if (cleanTitle.length < 3) {
+        return res.status(400).json({ error: 'Title must be at least 3 characters' });
+      }
+      if (cleanTitle !== thread.title) {
+        updates.push('title = ?', 'title_edited_by_staff = ?');
+        params.push(cleanTitle, isStaffEditOfOthers(user, thread.author_id) ? 1 : 0);
+        moderationEvents.push({
+          action: 'edit_thread',
+          reason: `Thread title edited by staff via /api/threads/:id PATCH. Previous title: ${String(thread.title ?? '').slice(0, 200)}`
+        });
+      }
+    }
     track('is_pinned', is_pinned, 'pin_thread', 'unpin_thread', 'pinned', 'unpinned');
     track('is_locked', is_locked, 'lock_thread', 'unlock_thread', 'locked', 'unlocked');
     track('is_solved', is_solved, 'solve_thread', 'unsolve_thread', 'solved', 'unsolved');
@@ -2098,6 +2126,35 @@ const adminAuditLogHandler = async (req: Request, res: Response) => {
   }
 };
 app.get(['/api/admin/audit-log', '/admin/audit-log'], adminAuditLogHandler);
+
+// Rules page content. Public read; staff (admin or moderator) edit, with an audit-log entry.
+const rulesGetHandler = async (_req: Request, res: Response) => {
+  try {
+    return res.json({ rules: await getServerRules(db) });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Failed to load rules' });
+  }
+};
+app.get(['/api/rules', '/rules'], rulesGetHandler);
+
+const adminRulesUpdateHandler = async (req: Request, res: Response) => {
+  const user = await requireAuthUser(req, res);
+  if (!user) return;
+  const permission = canEditRules(user);
+  if (!permission.allowed) return sendPermissionDenied(res, permission);
+  const parsed = validateRulesInput((req.body as any)?.rules);
+  if (parsed.ok === false) {
+    return res.status(400).json({ error: parsed.error });
+  }
+  try {
+    await upsertSiteSetting(db, SERVER_RULES_KEY, JSON.stringify(parsed.rules));
+    await recordModerationAction(user.id, 'edit_rules', 'rules', 0, `Rules page updated (${parsed.rules.length} rules)`);
+    return res.json({ success: true, rules: parsed.rules });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'Failed to update rules' });
+  }
+};
+app.put(['/api/admin/rules', '/admin/rules'], adminRulesUpdateHandler);
 
 const adminSettingsGetHandler = async (req: Request, res: Response) => {
   const user = await requireAdminUser(req, res);

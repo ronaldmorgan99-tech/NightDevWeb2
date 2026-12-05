@@ -17,7 +17,8 @@ import {
   Eye,
   Trash2,
   AlertTriangle,
-  Mail
+  Mail,
+  Pencil
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { apiJson } from '../lib/api';
@@ -44,6 +45,7 @@ interface Post {
   is_hidden_placeholder?: boolean;
   created_at: string;
   edited_at?: string | null;
+  edited_by_staff?: number | null;
 }
 
 interface ThreadData {
@@ -55,6 +57,7 @@ interface ThreadData {
     is_pinned: number;
     is_solved: number;
     is_hidden: number;
+    title_edited_by_staff?: number | null;
     author_id?: number;
     author_name?: string;
     author_avatar?: string | null;
@@ -74,6 +77,8 @@ const ThreadViewPage: React.FC = () => {
   const [replyContent, setReplyContent] = useState('');
   const [editingPostId, setEditingPostId] = useState<number | null>(null);
   const [editContent, setEditContent] = useState('');
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [openMenuPostId, setOpenMenuPostId] = useState<number | null>(null);
   const replyBoxRef = useRef<HTMLTextAreaElement>(null);
@@ -138,7 +143,7 @@ const ThreadViewPage: React.FC = () => {
   });
 
   const threadModMutation = useMutation({
-    mutationFn: async (updates: { is_pinned?: boolean; is_locked?: boolean; is_solved?: boolean; is_hidden?: boolean }) => {
+    mutationFn: async (updates: { title?: string; is_pinned?: boolean; is_locked?: boolean; is_solved?: boolean; is_hidden?: boolean }) => {
       return apiJson(`/api/threads/${id}`, {
         method: 'PATCH',
         json: updates
@@ -146,6 +151,7 @@ const ThreadViewPage: React.FC = () => {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['thread', id] });
+      setEditingTitle(false);
       setErrorMessage(null);
     },
     onError: (error: Error) => {
@@ -234,10 +240,36 @@ const ThreadViewPage: React.FC = () => {
             {data.thread.is_locked === 1 && <Lock className="w-6 h-6 text-neon-pink neon-glow-pink" />}
             {data.thread.is_solved === 1 && <CheckCircle className="w-6 h-6 text-neon-green" />}
             {data.thread.is_hidden === 1 && <EyeOff className="w-6 h-6 text-neon-purple" />}
-            <h1 className="text-5xl font-black text-white italic tracking-tighter leading-none uppercase">
-              {data.thread.title}
-            </h1>
+            {editingTitle ? (
+              <div className="flex flex-wrap items-center gap-3 w-full">
+                <input
+                  type="text"
+                  value={titleDraft}
+                  maxLength={200}
+                  onChange={(e) => setTitleDraft(e.target.value)}
+                  aria-label="Thread title"
+                  className="flex-1 min-w-[16rem] bg-cyber-black border border-neon-cyan/30 rounded-xl px-4 py-3 text-2xl font-black text-white outline-none focus:border-neon-cyan/60"
+                />
+                <button
+                  onClick={() => threadModMutation.mutate({ title: titleDraft })}
+                  disabled={threadModMutation.isPending || titleDraft.trim().length < 3}
+                  className="cyber-button cyber-button-primary px-5 py-3 text-xs disabled:opacity-50"
+                >
+                  Save title
+                </button>
+                <button onClick={() => setEditingTitle(false)} className="px-5 py-3 text-xs font-black uppercase tracking-widest text-zinc-500 hover:text-white">
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <h1 className="text-5xl font-black text-white italic tracking-tighter leading-none uppercase">
+                {data.thread.title}
+              </h1>
+            )}
           </div>
+          {data.thread.title_edited_by_staff ? (
+            <p className="text-[10px] italic text-zinc-500" data-testid="thread-title-edited-by-staff">Title edited by staff</p>
+          ) : null}
           {data.thread.author_id && (
             <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-zinc-500">
               <span>Started by</span>
@@ -259,6 +291,16 @@ const ThreadViewPage: React.FC = () => {
 
         {isStaff && (
           <div className="flex gap-2">
+            <button
+              onClick={() => {
+                setTitleDraft(data.thread.title);
+                setEditingTitle(true);
+              }}
+              className="p-3 rounded-xl border bg-white/5 border-white/5 text-zinc-500 hover:text-white transition-all"
+              title="Edit Title"
+            >
+              <Pencil className="w-5 h-5" />
+            </button>
             <button 
               onClick={() => threadModMutation.mutate({ is_pinned: !data.thread.is_pinned })}
               className={`p-3 rounded-xl border transition-all ${data.thread.is_pinned ? 'bg-neon-cyan/10 border-neon-cyan/30 text-neon-cyan' : 'bg-white/5 border-white/5 text-zinc-500 hover:text-white'}`}
@@ -374,8 +416,9 @@ const ThreadViewPage: React.FC = () => {
                       className="text-zinc-500 normal-case tracking-normal font-semibold italic"
                       title={`Edited ${formatDbDateTime(post.edited_at)}`}
                       data-testid="post-edited-label"
+                      data-edited-by-staff={post.edited_by_staff ? 'true' : undefined}
                     >
-                      Edited
+                      {post.edited_by_staff ? 'Edited by staff' : 'Edited'}
                     </span>
                   )}
                   {post.is_hidden === 1 && (

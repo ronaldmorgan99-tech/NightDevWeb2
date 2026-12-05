@@ -2,6 +2,7 @@
 // /commands, /tickets) and the Discord server rules mirrored on /rules.
 // Frontend-only: no network calls, no live stats.
 import { FALLBACK_INVITE } from './discordWidget.ts';
+import { DEFAULT_SERVER_RULES } from './serverRules.ts';
 
 export const DISCORD_INVITE = FALLBACK_INVITE;
 
@@ -15,18 +16,9 @@ export interface BotCommand {
   where: string;
 }
 
-// Mirrors the rules posted in the Discord #rules channel.
-// TODO(Ronald): confirm this wording is final; update here and in the Discord #rules embed together.
-export const SERVER_RULES: string[] = [
-  'Be respectful. No harassment, hate speech, slurs or personal attacks.',
-  'No spam or self-promo. That includes unsolicited DMs and invite links.',
-  'Keep it SFW. No NSFW, gore or illegal content.',
-  'Use the right channel. Chat in #general, clips in #clips, teams in #lfg, ideas via /feedback, bugs via /bug.',
-  "Play fair. No cheating, exploit sharing, piracy, or posting anyone's private info.",
-  'Keep voice friendly. No mic spam, soundboard abuse or ear-rape.',
-  'Listen to staff. Disagree? Message a mod calmly instead of arguing in chat.',
-  "Follow Discord's Terms of Service and Community Guidelines."
-];
+// Default rules text. The live list is stored in the database and edited from the admin panel
+// (Admin > Content); /rules reads it through /api/rules and falls back to this default.
+export const SERVER_RULES: string[] = DEFAULT_SERVER_RULES;
 
 // "live" = already registered in the bot repo today; "coming-soon" = planned, not available yet.
 export const BOT_COMMANDS: BotCommand[] = [

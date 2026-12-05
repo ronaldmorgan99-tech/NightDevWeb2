@@ -68,6 +68,7 @@ const AdminStorePage = lazy(() => import('./pages/admin/AdminStorePage'));
 const AdminAnalyticsPage = lazy(() => import('./pages/admin/AdminAnalyticsPage'));
 const AdminIntegrationsPage = lazy(() => import('./pages/admin/AdminIntegrationsPage'));
 const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
+const AdminContentPage = lazy(() => import('./pages/admin/AdminContentPage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 const StorePage = lazy(() => import('./pages/StorePage'));
@@ -249,6 +250,7 @@ export default function App() {
                 <Route path="analytics" element={<Suspense fallback={<LoadingFallback />}><AdminAnalyticsPage /></Suspense>} />
                 <Route path="support" element={<Suspense fallback={<LoadingFallback />}><AdminSupportPage /></Suspense>} />
                 <Route path="settings" element={<Suspense fallback={<LoadingFallback />}><AdminSettingsPage /></Suspense>} />
+                <Route path="content" element={<Suspense fallback={<LoadingFallback />}><AdminContentPage /></Suspense>} />
               </Route>
             </Routes>
           </HashRouter>

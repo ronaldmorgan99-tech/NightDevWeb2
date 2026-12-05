@@ -97,11 +97,12 @@ export function canUpdatePost(actor: ForumActor, post: PostRow, changes: PostCha
   return ALLOW;
 }
 
-export type ThreadChanges = { is_pinned?: unknown; is_locked?: unknown; is_solved?: unknown; is_hidden?: unknown };
+export type ThreadChanges = { is_pinned?: unknown; is_locked?: unknown; is_solved?: unknown; is_hidden?: unknown; title?: unknown };
 
 /**
  * PATCH /api/threads/:id.
  * - Pin, lock and hide: staff only (lock now blocks replies, so it is a moderation power).
+ * - Edit the title: staff only.
  * - Mark solved / unsolved: the thread author or staff.
  */
 export function canUpdateThread(actor: ForumActor, thread: { author_id: unknown }, changes: ThreadChanges): PermissionResult {
@@ -110,6 +111,7 @@ export function canUpdateThread(actor: ForumActor, thread: { author_id: unknown 
   if (changes.is_pinned !== undefined) return deny('Only moderators can pin/unpin threads');
   if (changes.is_locked !== undefined) return deny('Only moderators can lock/unlock threads');
   if (changes.is_hidden !== undefined) return deny('Only moderators can hide/unhide threads');
+  if (changes.title !== undefined) return deny('Only moderators can edit thread titles');
   if (changes.is_solved !== undefined && !sameId(thread.author_id, actor.id)) return deny('Forbidden');
   return ALLOW;
 }
@@ -118,6 +120,21 @@ export function canUpdateThread(actor: ForumActor, thread: { author_id: unknown 
 export function canDeleteThread(actor: ForumActor, thread: { author_id: unknown }): PermissionResult {
   if (isStaffRole(actor.role) || sameId(thread.author_id, actor.id)) return ALLOW;
   return deny('Forbidden');
+}
+
+/** Editing the Rules page content: staff (admin or moderator) only. */
+export function canEditRules(actor: ForumActor | null | undefined): PermissionResult {
+  if (!actor?.id) return deny('Not authenticated', 401);
+  if (!isStaffRole(actor.role)) return deny('Staff access required');
+  return ALLOW;
+}
+
+/**
+ * True when an edit should be marked "edited by staff": a staff member changed someone else's
+ * content. Staff editing their own post is an ordinary edit.
+ */
+export function isStaffEditOfOthers(actor: ForumActor, authorId: unknown): boolean {
+  return isStaffRole(actor.role) && !sameId(authorId, actor.id);
 }
 
 /** POST /api/reports: any signed-in user. */

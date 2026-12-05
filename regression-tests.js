@@ -258,6 +258,80 @@ async function runForumPermissionScenario(label, baseUrl) {
   console.log(`✅ [${label}] Forum permission scenario passed`);
 }
 
+/**
+ * Staff content tools: the Rules page editor and in-place staff edits ("Edited by staff" + audit log).
+ * Runs against both backends. Roles are re-read from the database, so a freshly promoted moderator works at once.
+ */
+async function runStaffContentScenario(label, baseUrl) {
+  console.log(`⏳ [${label}] Staff content tools: rules editor, edited-by-staff marker, thread title, audit log...`);
+  const author = createClient(baseUrl);
+  const member = createClient(baseUrl);
+  const moderator = createClient(baseUrl);
+  const admin = createClient(baseUrl);
+  const anon = createClient(baseUrl);
+  await author.register('sc_author');
+  await member.register('sc_member');
+  const modUser = await moderator.register('sc_mod');
+  await admin.login('admin', 'password');
+
+  // Rules: public read of the seeded text, staff-only write.
+  let r = await anon.call('/api/rules');
+  expectStatus(`[${label}] public rules read`, r, 200);
+  if (!Array.isArray(r.body?.rules) || r.body.rules.length !== 8 || !/^Be respectful/.test(r.body.rules[0])) {
+    throw new Error(`[${label}] rules should be seeded with the current text, got ${JSON.stringify(r.body)}`);
+  }
+  await anon.refreshCsrf();
+  expectStatus(`[${label}] anonymous cannot edit rules`, await anon.call('/api/admin/rules', { method: 'PUT', json: { rules: ['x'] } }), 401);
+  expectStatus(`[${label}] member cannot edit rules`, await member.call('/api/admin/rules', { method: 'PUT', json: { rules: ['Hacked'] } }), 403);
+
+  expectStatus(`[${label}] admin promotes moderator`, await admin.call(`/api/admin/users/${modUser.id}/role`, { method: 'PATCH', json: { role: 'moderator' } }), 200);
+  expectStatus(`[${label}] moderator edits rules`, await moderator.call('/api/admin/rules', { method: 'PUT', json: { rules: ['  Be kind.  ', '', '<b>No spam</b>'] } }), 200);
+  r = await anon.call('/api/rules');
+  if (JSON.stringify(r.body?.rules) !== JSON.stringify(['Be kind.', 'No spam'])) throw new Error(`[${label}] rules not saved/sanitized: ${JSON.stringify(r.body)}`);
+  expectStatus(`[${label}] empty rules rejected`, await admin.call('/api/admin/rules', { method: 'PUT', json: { rules: ['   '] } }), 400);
+  expectStatus(`[${label}] admin edits rules`, await admin.call('/api/admin/rules', { method: 'PUT', json: { rules: ['Be kind.', 'No spam', 'Have fun'] } }), 200);
+
+  // Staff edit in place, with marker + audit entry.
+  r = await author.call('/api/threads', { method: 'POST', json: { forum_id: 3, title: `Staff edits ${label}`, content: 'Original opening post' } });
+  expectStatus(`[${label}] author creates thread`, r, 200);
+  const threadId = r.body.id;
+  r = await author.call(`/api/threads/${threadId}`);
+  const opening = r.body.posts[0];
+  if (opening.edited_by_staff) throw new Error(`[${label}] new post must not be marked edited by staff`);
+
+  expectStatus(`[${label}] member cannot edit another's post`, await member.call(`/api/posts/${opening.id}`, { method: 'PATCH', json: { content: 'nope' } }), 403);
+  r = await moderator.call(`/api/posts/${opening.id}`, { method: 'PATCH', json: { content: 'Opening post, tidied by a moderator' } });
+  expectStatus(`[${label}] moderator edits player's post`, r, 200);
+  if (r.body?.post?.edited_by_staff !== 1) throw new Error(`[${label}] expected edited_by_staff=1, got ${JSON.stringify(r.body)}`);
+  r = await author.call(`/api/threads/${threadId}`);
+  if (r.body.posts[0].edited_by_staff !== 1 || r.body.posts[0].content !== 'Opening post, tidied by a moderator') {
+    throw new Error(`[${label}] thread payload should show the staff edit: ${JSON.stringify(r.body.posts[0])}`);
+  }
+  r = await author.call(`/api/posts/${opening.id}`, { method: 'PATCH', json: { content: 'Author put it back' } });
+  expectStatus(`[${label}] author edits own post again`, r, 200);
+  if (r.body?.post?.edited_by_staff !== 0) throw new Error(`[${label}] author's own edit should clear the staff marker, got ${JSON.stringify(r.body)}`);
+  r = await admin.call(`/api/posts/${opening.id}`, { method: 'PATCH', json: { content: 'Admin edit' } });
+  expectStatus(`[${label}] admin edits player's post`, r, 200);
+
+  // Thread title: staff only, marked, audited.
+  expectStatus(`[${label}] author cannot edit thread title`, await author.call(`/api/threads/${threadId}`, { method: 'PATCH', json: { title: 'Author retitle' } }), 403);
+  expectStatus(`[${label}] moderator edits thread title`, await moderator.call(`/api/threads/${threadId}`, { method: 'PATCH', json: { title: 'Cleaned up title' } }), 200);
+  r = await author.call(`/api/threads/${threadId}`);
+  if (r.body.thread.title !== 'Cleaned up title' || r.body.thread.title_edited_by_staff !== 1) {
+    throw new Error(`[${label}] thread title/marker wrong: ${JSON.stringify(r.body.thread)}`);
+  }
+  expectStatus(`[${label}] moderator hides then unhides thread`, await moderator.call(`/api/threads/${threadId}`, { method: 'PATCH', json: { is_hidden: true } }), 200);
+  expectStatus(`[${label}] moderator unhides thread`, await moderator.call(`/api/threads/${threadId}`, { method: 'PATCH', json: { is_hidden: false } }), 200);
+
+  r = await admin.call('/api/admin/audit-log');
+  expectStatus(`[${label}] audit log`, r, 200);
+  const actions = (Array.isArray(r.body) ? r.body : []).map((row) => `${row.action_type}:${row.target_type}`);
+  for (const expected of ['edit_rules:rules', 'edit_post:post', 'edit_thread:thread', 'hide_thread:thread']) {
+    if (!actions.includes(expected)) throw new Error(`[${label}] audit log is missing ${expected}; has ${JSON.stringify(actions)}`);
+  }
+  console.log(`✅ [${label}] Staff content scenario passed`);
+}
+
 async function verifyForumPermissions() {
   const expressDb = './tmp/test-forum-permissions-express.db';
   const vercelDb = './tmp/test-forum-permissions-vercel.db';
@@ -266,6 +340,7 @@ async function verifyForumPermissions() {
   const expressApp = await spawnServerWithEnv({ NODE_ENV: 'development', DATABASE_URL: expressDb });
   try {
     await runForumPermissionScenario('express', expressApp.baseUrl);
+    await runStaffContentScenario('express', expressApp.baseUrl);
   } finally {
     await stopServer(expressApp.proc);
   }
@@ -273,6 +348,7 @@ async function verifyForumPermissions() {
   const vercelApp = await spawnServerWithEnv({ NODE_ENV: 'development', DATABASE_URL: vercelDb, SERVER_ENTRY: 'test/fixtures/serve-vercel-api.ts' });
   try {
     await runForumPermissionScenario('vercel', vercelApp.baseUrl);
+    await runStaffContentScenario('vercel', vercelApp.baseUrl);
   } finally {
     await stopServer(vercelApp.proc);
   }
