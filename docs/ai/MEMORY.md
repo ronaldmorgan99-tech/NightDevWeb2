@@ -69,7 +69,7 @@ Live URLs are hash paths (example: `/#/servers`).
 
 ### Live Server Status
 
-- Configured in `src/lib/configuredServers.ts` from `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, and `NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS`. The Server Code changes on every dedicated-server restart.
+- Configured in `src/lib/configuredServers.ts` from `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, and optional `NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS` (live A2S query). The Server Code changes on every dedicated-server restart.
 - `getLiveConfiguredServers` (used by both API entrypoints) calls `checkSteamServerStatus`: Steam `IGameServersService/GetServerList` with filter `\appid\304930\name_match\NightRespawnPilot*`, matched on the Server Code.
 - Key resolution reuses `resolveSteamApiKey` (`STEAM_API_KEY`, then `steam_api_key`).
 - Status is `online`, `offline`, or `unknown`. Unknown is used when there is no key, Steam errors, or the 4-second timeout fires. Online is never assumed from a configured code alone. Confirmed Steam results are cached for 30 seconds.

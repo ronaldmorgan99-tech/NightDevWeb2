@@ -68,6 +68,14 @@ export function parsePublicEndpoint(value: string | undefined | null): HostPort 
   return parsed && !isPrivateHost(parsed.host) ? parsed : null;
 }
 
+/**
+ * Returns a copy of a server row that is safe to send to the public: a private/loopback `ip` is
+ * blanked so internal network addresses never leave the API.
+ */
+export function redactPrivateIp<T extends { ip?: unknown }>(row: T): T {
+  return typeof row.ip === 'string' && isPrivateAddress(row.ip) ? { ...row, ip: '' } : row;
+}
+
 /** True when a connection string (host or host:port) points at a private/loopback host. */
 export function isPrivateAddress(value: string | undefined | null): boolean {
   const text = String(value || '').trim();

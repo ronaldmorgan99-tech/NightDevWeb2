@@ -220,3 +220,24 @@ test('queryA2sInfo completes the challenge handshake against a real UDP socket',
     server.close();
   }
 });
+
+test('the private internal address is never part of the public server payload', () => {
+  const [server] = getConfiguredServers({ NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS: '172.30.0.2:27015' } as NodeJS.ProcessEnv);
+  assert.equal('internal_address' in server, false);
+  assert.doesNotMatch(JSON.stringify(server), /172\.30\.0\.2|10\.\d+\.\d+\.\d+|192\.168\./);
+  assert.equal(server.public_address, null);
+});
+
+test('the Servers page no longer renders an internal address', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const page = readFileSync(join(here, '../src/pages/ServersPage.tsx'), 'utf8');
+  assert.doesNotMatch(page, /internal[_ ]?address/i);
+  assert.match(page, /isPrivateAddress/);
+});
+
+test('both API entry points redact private addresses from server rows', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  for (const rel of ['../server.ts', '../api/[...path].ts']) {
+    assert.match(readFileSync(join(here, rel), 'utf8'), /redactPrivateIp\(/, rel);
+  }
+});

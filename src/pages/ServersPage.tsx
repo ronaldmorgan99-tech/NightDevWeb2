@@ -4,6 +4,7 @@ import { Globe, Zap, Shield, Users, Copy, Check, ExternalLink, Activity, HelpCir
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import SynthwaveBackground from '../components/SynthwaveBackground';
+import { isPrivateAddress } from '../lib/publicAddress';
 
 type ServerNode = {
   id: number | string;
@@ -17,7 +18,6 @@ type ServerNode = {
   region: string;
   game: string;
   version?: string;
-  internal_address?: string;
   public_address?: string | null;
   latency_ms?: number | null;
   server_code?: string;
@@ -158,17 +158,19 @@ const ServerCard: React.FC<{
   color: string;
   game: string;
   version?: string;
-  internalAddress?: string;
-}> = ({ name, ip, players, map, status, color, game, version, internalAddress }) => {
+  publicAddress?: string | null;
+}> = ({ name, ip, players, map, status, color, game, version, publicAddress }) => {
   const [copied, setCopied] = useState(false);
   const isUnturned = /\bunturned\b/i.test(game);
-  const joinUrl = isUnturned ? unturnedJoinUrl(ip, status) : null;
+  // Never render or link a private/loopback address publicly.
+  const publicIp = isPrivateAddress(ip) ? '' : ip;
+  const joinUrl = isUnturned ? unturnedJoinUrl(publicIp, status) : null;
   // When status can't be verified, still offer the join link, clearly labelled as unverified.
-  const tryJoinUrl = isUnturned && status === 'unknown' ? unturnedJoinUrl(ip, 'online') : null;
+  const tryJoinUrl = isUnturned && status === 'unknown' ? unturnedJoinUrl(publicIp, 'online') : null;
   const style = STATUS_STYLES[status];
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(ip);
+    navigator.clipboard.writeText(publicIp);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -197,9 +199,9 @@ const ServerCard: React.FC<{
           </div>
         </div>
 
-        {isUnturned && internalAddress && (
-          <p className="mb-4 text-[10px] text-zinc-500 uppercase tracking-widest">
-            Internal address: <code className="font-mono normal-case text-zinc-400">{internalAddress}</code>
+        {isUnturned && publicAddress && !isPrivateAddress(publicAddress) && (
+          <p className="mb-4 text-[10px] text-zinc-500 uppercase tracking-widest" data-testid="server-public-address">
+            Address: <code className="font-mono normal-case text-zinc-400">{publicAddress}</code>
           </p>
         )}
 
@@ -226,7 +228,7 @@ const ServerCard: React.FC<{
           <>
             <div className="flex items-center gap-2 p-3 bg-cyber-black/60 border border-white/5 rounded-xl mb-6 group/ip">
               <code className="flex-1 text-xs font-mono text-zinc-400 group-hover/ip:text-white transition-colors truncate">
-                {ip}
+                {publicIp || 'Address not public'}
               </code>
               <button
                 onClick={copyToClipboard}
@@ -242,7 +244,8 @@ const ServerCard: React.FC<{
             <div className="grid grid-cols-2 gap-3">
               <button
                 className="btn-neon-cyan py-2.5 text-[10px] flex items-center justify-center gap-2"
-                onClick={() => window.open(`steam://connect/${ip}`, '_blank')}
+                disabled={!publicIp}
+                onClick={() => publicIp && window.open(`steam://connect/${publicIp}`, '_blank')}
               >
                 <Zap className="w-3 h-3" />
                 DIRECT CONNECT
@@ -338,7 +341,8 @@ export default function ServersPage() {
               color="neon-cyan"
               game={server.game}
               version={server.version}
-              internalAddress={server.internal_address}
+              publicAddress={server.public_address}
+
             />
           ))}
         </div>

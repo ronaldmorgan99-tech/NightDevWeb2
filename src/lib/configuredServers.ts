@@ -33,7 +33,6 @@ export type ConfiguredServer = {
   game: string;
   map: string;
   version: string;
-  internal_address: string;
   /** Public host:port, only when configured and publicly routable. */
   public_address: string | null;
   /** Measured round-trip latency to the game server in ms, only from a direct query. */
@@ -49,7 +48,6 @@ export type ConfiguredServer = {
 };
 
 const DEFAULT_PILOT_SERVER_CODE = '90298158635345928';
-const DEFAULT_PILOT_INTERNAL_ADDRESS = '172.30.0.2:27015';
 export const PILOT_SERVER_NAME = 'NightRespawnPilot';
 export const UNTURNED_APP_ID = 304930;
 
@@ -100,7 +98,6 @@ export const getConfiguredServers = (
     game: 'Unturned',
     map: (online && live!.map) || 'PEI',
     version: (online && live!.version) || '3.26.3.15',
-    internal_address: String(env.NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS || DEFAULT_PILOT_INTERNAL_ADDRESS).trim(),
     // Player counts are only reported when they come from a live check.
     players_current: online ? live!.players : state === 'offline' ? 0 : null,
     players: online ? live!.players : state === 'offline' ? 0 : null,
