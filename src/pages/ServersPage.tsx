@@ -18,6 +18,8 @@ type ServerNode = {
   game: string;
   version?: string;
   internal_address?: string;
+  public_address?: string | null;
+  latency_ms?: number | null;
   server_code?: string;
   verified?: boolean;
   status_source?: string;
@@ -30,14 +32,14 @@ type ServerStatus = 'online' | 'offline' | 'unknown';
 const STATUS_STYLES: Record<ServerStatus, { dot: string; text: string; label: string }> = {
   online: { dot: 'bg-neon-green shadow-[0_0_10px_#39ff14] animate-pulse', text: 'text-neon-green', label: 'Online' },
   offline: { dot: 'bg-red-500', text: 'text-red-400', label: 'Offline' },
-  unknown: { dot: 'bg-amber-400', text: 'text-amber-300', label: 'Unknown' }
+  unknown: { dot: 'bg-amber-400', text: 'text-amber-300', label: 'Not set up' }
 };
 
 const normalizeStatus = (status: unknown): ServerStatus =>
   status === 'online' || status === 'offline' ? status : 'unknown';
 
 function formatPlayers(server: Pick<ServerNode, 'players' | 'max_players'>): string {
-  if (server.players === null || server.players === undefined) return 'Unknown';
+  if (server.players === null || server.players === undefined) return '—';
   return server.max_players ? `${server.players} / ${server.max_players}` : String(server.players);
 }
 
@@ -65,7 +67,7 @@ const LiveStatusPanel: React.FC<{ servers: ServerNode[]; isLoading: boolean; isE
             <Radio className="w-5 h-5 text-neon-cyan" />
             Live Server Status
           </h2>
-          <p className="text-[11px] text-zinc-500 mt-1">Checked against the Steam master server list. Refreshes every 10 seconds.</p>
+          <p className="text-[11px] text-zinc-500 mt-1">Checked live against the game server. Refreshes every 10 seconds.</p>
         </div>
       </div>
 
@@ -94,7 +96,13 @@ const LiveStatusPanel: React.FC<{ servers: ServerNode[]; isLoading: boolean; isE
                     <span className={`w-2.5 h-2.5 rounded-full ${style.dot}`} />
                     {style.label}
                   </div>
-                  <div className="text-[10px] text-zinc-500">{server.verified ? `Verified ${formatCheckedAt(server.checked_at)}` : 'Not verified'}</div>
+                  <div className="text-[10px] text-zinc-500" data-testid="live-status-checked">
+                    {status === 'unknown'
+                      ? 'No status check configured'
+                      : status === 'offline'
+                        ? `Unreachable · checked ${formatCheckedAt(server.checked_at)}`
+                        : `Checked ${formatCheckedAt(server.checked_at)}${typeof server.latency_ms === 'number' ? ` · ${server.latency_ms} ms` : ''}`}
+                  </div>
                 </div>
                 <div>
                   <div className="text-[9px] text-zinc-500 uppercase tracking-[0.25em] font-black mb-1">Players</div>
@@ -207,7 +215,7 @@ const ServerCard: React.FC<{
                 <Zap className="w-3 h-3" />
                 Try joining with Steam
               </a>
-              <p role="status" className="text-center text-[10px] text-amber-300">Status not verified; the server may be down.</p>
+              <p role="status" className="text-center text-[10px] text-amber-300">Live status isn't set up, so the server may be down.</p>
             </div>
           ) : (
             <p role="status" className="py-2.5 text-center text-xs text-zinc-400">
@@ -324,7 +332,7 @@ export default function ServersPage() {
               key={server.id}
               name={server.name}
               ip={server.ip}
-              players={server.players === null || server.players === undefined ? 'UNKNOWN' : `${server.players} PLAYERS`}
+              players={server.status === 'offline' ? 'OFFLINE' : server.players === null || server.players === undefined ? '—' : `${server.players} PLAYERS`}
               map={server.map || server.region}
               status={server.status}
               color="neon-cyan"

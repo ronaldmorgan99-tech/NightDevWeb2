@@ -11,13 +11,14 @@
 // successful check the entry is reported as 'unknown', never as 'online'.
 
 import type { LiveServerStatus } from './serverStatus';
+import { parsePublicEndpoint, type HostPort } from './publicAddress.js';
 
-export const PUBLIC_UNAVAILABLE_STATUS_DETAIL = 'Live status unavailable';
-
-/** Public-facing status copy. Never expose config or API failure details. */
+/**
+ * Public-facing status copy. Every detail string produced by serverStatus.ts is already safe to
+ * show (no API keys, URLs or internal addresses), so it is passed through as-is.
+ */
 export function publicStatusDetail(live?: LiveServerStatus | null): string {
   if (!live) return 'No live status check has run.';
-  if (!live.verified) return PUBLIC_UNAVAILABLE_STATUS_DETAIL;
   return live.detail;
 }
 
@@ -33,6 +34,10 @@ export type ConfiguredServer = {
   map: string;
   version: string;
   internal_address: string;
+  /** Public host:port, only when configured and publicly routable. */
+  public_address: string | null;
+  /** Measured round-trip latency to the game server in ms, only from a direct query. */
+  latency_ms: number | null;
   players_current: number | null;
   players: number | null;
   max_players: number | null;
@@ -51,6 +56,23 @@ export const UNTURNED_APP_ID = 304930;
 export const getPilotServerCode = (env: NodeJS.ProcessEnv = process.env): string =>
   String(env.NIGHTRESPAWN_PILOT_SERVER_CODE || DEFAULT_PILOT_SERVER_CODE).trim();
 
+/**
+ * Public game endpoint (host:gamePort), e.g. "play.example.com:27015". Optional. When set, the site
+ * queries it directly with A2S on port+1 and shows it as the public connection address.
+ * Private, loopback and link-local hosts are ignored.
+ */
+export const getPilotPublicEndpoint = (env: NodeJS.ProcessEnv = process.env): HostPort | null =>
+  parsePublicEndpoint(env.NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS);
+
+/** A2S query port: NIGHTRESPAWN_PILOT_QUERY_PORT if set, otherwise game port + 1 (Unturned's rule). */
+export const getPilotQueryPort = (env: NodeJS.ProcessEnv = process.env): number | null => {
+  const endpoint = getPilotPublicEndpoint(env);
+  if (!endpoint) return null;
+  const override = Number(env.NIGHTRESPAWN_PILOT_QUERY_PORT);
+  if (Number.isInteger(override) && override >= 1 && override <= 65535) return override;
+  return endpoint.port + 1 <= 65535 ? endpoint.port + 1 : null;
+};
+
 export const isPilotEnabled = (env: NodeJS.ProcessEnv = process.env): boolean =>
   String(env.NIGHTRESPAWN_PILOT_ENABLED ?? 'true').toLowerCase() !== 'false';
 
@@ -63,8 +85,10 @@ export const getConfiguredServers = (
   }
 
   const serverCode = getPilotServerCode(env);
+  const state = live ? live.state : 'unknown';
   const verified = Boolean(live && live.verified);
-  const online = verified && live!.online;
+  const online = state === 'online';
+  const endpoint = getPilotPublicEndpoint(env);
 
   return [{
     id: 'nightrespawn-pilot',
@@ -78,11 +102,13 @@ export const getConfiguredServers = (
     version: (online && live!.version) || '3.26.3.15',
     internal_address: String(env.NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS || DEFAULT_PILOT_INTERNAL_ADDRESS).trim(),
     // Player counts are only reported when they come from a live check.
-    players_current: online ? live!.players : verified ? 0 : null,
-    players: online ? live!.players : verified ? 0 : null,
+    players_current: online ? live!.players : state === 'offline' ? 0 : null,
+    players: online ? live!.players : state === 'offline' ? 0 : null,
     max_players: online ? live!.maxPlayers : null,
-    status: verified ? (online ? 'online' : 'offline') : 'unknown',
+    status: state,
     verified,
+    public_address: endpoint ? `${endpoint.host}:${endpoint.port}` : null,
+    latency_ms: online ? live!.latencyMs : null,
     status_source: live?.source || 'none',
     status_detail: publicStatusDetail(live),
     checked_at: live?.checkedAt || null
