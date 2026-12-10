@@ -33,6 +33,7 @@ import {
 } from './src/lib/payments';
 import { sanitizeUserText } from './src/lib/sanitize';
 import { getLiveConfiguredServers } from './src/lib/liveServers';
+import { redactPrivateIp } from './src/lib/publicAddress';
 import { createSteamAuthHandlers } from './src/lib/steamAuth';
 import { attachForumLastPosts, getForumThreads, getThreadWithPosts, incrementThreadViews, isViewerStaff } from './src/lib/forumData';
 import { userDisplayNameSql } from './src/lib/userDisplay';
@@ -1443,7 +1444,8 @@ async function start() {
         FROM server_nodes
         ORDER BY created_at DESC
       `);
-      const normalized = servers.map((server) => ({
+      // Private/loopback addresses must never leave the API.
+      const normalized = servers.map((server) => redactPrivateIp({
         ...server,
         players_current: Number(server.players_current) || 0,
         players: Number(server.players_current) || 0,
