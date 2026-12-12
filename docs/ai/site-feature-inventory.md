@@ -91,7 +91,7 @@ One of NightRespawn's strongest differentiators. Instead of generic profiles, pl
 
 ### 3. Server intelligence layer
 - **Route:** `/servers` — server listing plus the **Live Server Status** panel at the top (PR #245). The fake per-region Network Health panel (Frankfurt/London/NY/Singapore, hardcoded "OK") was removed.
-- **NightRespawnPilot source:** env vars `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, `NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS`. The Server Code changes on every dedicated-server restart.
+- **NightRespawnPilot source:** env vars `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, optional `NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS`. The Server Code changes on every dedicated-server restart.
 - **Live check:** Steam Web API `IGameServersService/GetServerList` by Unturned app id and server name, matched on the Server Code. Key is `STEAM_API_KEY` or admin setting `steam_api_key`. States: Online (listed, real player count), Offline (Steam answered, not listed), Unknown / not verified (no key, error, or timeout). Confirmed results are cached for 30 seconds. The server card, stat tiles, and sidebar Network Status widget share this status.
 - **Join:** `steam://run/304930//+connect <code>/` when Online; "Try joining with Steam" when Unknown; no join button when Offline.
 - Still unwired on this page: **Download Network Tool** and **View Stats**.

@@ -27,6 +27,7 @@ import { registerCommunityRoutes } from '../src/lib/communityRoutes.js';
 import { SERVER_RULES_KEY, getServerRules, validateRulesInput } from '../src/lib/serverRules.js';
 import { sanitizeUserText } from '../src/lib/sanitize.js';
 import { getLiveConfiguredServers } from '../src/lib/liveServers.js';
+import { redactPrivateIp } from '../src/lib/publicAddress.js';
 import { createSteamAuthHandlers } from '../src/lib/steamAuth.js';
 import { attachForumLastPosts, getForumThreads, getThreadWithPosts, incrementThreadViews, isViewerStaff } from '../src/lib/forumData.js';
 import { userDisplayNameSql } from '../src/lib/userDisplay.js';
@@ -1772,7 +1773,8 @@ const serversHandler = async (_req: Request, res: Response) => {
     const configured = await getLiveConfiguredServers(db);
     return res.json([
       ...configured,
-      ...servers.map((server: any) => ({
+      // Private/loopback addresses must never leave the API.
+      ...servers.map((server: any) => redactPrivateIp({
         ...server,
         players_current: Number(server.players_current) || 0,
         players: Number(server.players_current) || 0,

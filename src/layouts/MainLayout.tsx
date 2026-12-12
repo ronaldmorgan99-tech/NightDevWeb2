@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { getUserAvatarInitial, getUserDisplayName } from '../lib/userDisplay';
+import { summarizeNetworkStatus } from '../lib/networkStatus';
 
 const RECENT_SEARCHES_STORAGE_KEY = 'nightdev-recent-searches';
 const MAX_RECENT_SEARCHES = 6;
@@ -80,7 +81,7 @@ const ServerStatus: React.FC<{ name: string; players: string; map: string; statu
   <div className="group relative p-3 bg-cyber-black/40 border border-white/5 rounded-xl hover:border-neon-cyan/30 transition-all duration-300">
     <div className="flex items-center justify-between mb-2">
       <div className="flex items-center gap-2">
-        <div className={`w-2 h-2 rounded-full ${status === 'online' ? 'animate-pulse bg-neon-green shadow-[0_0_8px_#39ff14]' : status === 'unknown' ? 'bg-amber-400' : 'bg-red-500'}`} title={status === 'unknown' ? 'Status not verified' : status} />
+        <div className={`w-2 h-2 rounded-full ${status === 'online' ? 'animate-pulse bg-neon-green shadow-[0_0_8px_#39ff14]' : status === 'unknown' ? 'bg-amber-400' : 'bg-red-500'}`} title={status === 'unknown' ? 'Live status not set up' : status} />
         <span className="text-[10px] uppercase tracking-tighter font-bold text-zinc-400 group-hover:text-white transition-colors">{name}</span>
       </div>
       <span className="text-[10px] font-mono text-neon-cyan">{players}</span>
@@ -103,7 +104,7 @@ const MainLayout: React.FC = () => {
     queryFn: () => fetch('/api/settings').then(res => res.json())
   });
 
-  const { data: sidebarServers = [] } = useQuery<SidebarServer[]>({
+  const { data: sidebarServerData, isLoading: isSidebarLoading, isError: isSidebarError } = useQuery<SidebarServer[]>({
     queryKey: ['servers'],
     refetchInterval: 10000,
     queryFn: async () => {
@@ -114,6 +115,15 @@ const MainLayout: React.FC = () => {
       return response.json();
     }
   });
+
+  const sidebarServers = sidebarServerData ?? [];
+  const sidebarSummary = summarizeNetworkStatus(sidebarServerData, { isLoading: isSidebarLoading, isError: isSidebarError });
+  const sidebarTone = {
+    online: { dot: 'bg-neon-green animate-pulse', text: 'text-neon-green' },
+    offline: { dot: 'bg-red-500', text: 'text-red-400' },
+    checking: { dot: 'bg-amber-400 animate-pulse', text: 'text-amber-300' },
+    unknown: { dot: 'bg-zinc-500', text: 'text-zinc-400' }
+  }[sidebarSummary.state];
 
   const activeUplinkPlayers = sidebarServers.reduce((sum, server) => sum + (server.players || 0), 0);
   const onlineNodes = sidebarServers.filter(server => server.status === 'online').length;
@@ -714,9 +724,9 @@ const MainLayout: React.FC = () => {
                   <Server className="w-4 h-4" />
                   NETWORK STATUS
                 </h3>
-                <div className="flex items-center gap-1">
-                  <div className="w-1 h-1 bg-neon-cyan rounded-full animate-ping" />
-                  <span className="text-[8px] font-mono text-neon-cyan/50 uppercase">Live</span>
+                <div className="flex items-center gap-1" role="status" data-testid="sidebar-status" data-status={sidebarSummary.state}>
+                  <div className={`w-1.5 h-1.5 rounded-full ${sidebarTone.dot}`} />
+                  <span className={`text-[8px] font-mono uppercase ${sidebarTone.text}`}>{sidebarSummary.short}</span>
                 </div>
               </div>
 
@@ -742,7 +752,7 @@ const MainLayout: React.FC = () => {
                     <ServerStatus
                       key={server.id}
                       name={server.name}
-                      players={server.players === null || server.players === undefined ? 'STATUS UNKNOWN' : `${server.players} PLAYERS`}
+                      players={server.status === 'offline' ? 'OFFLINE' : server.players === null || server.players === undefined ? 'NOT SET UP' : `${server.players} PLAYERS`}
                       map={server.map || 'UNKNOWN'}
                       status={server.status === 'online' || server.status === 'offline' ? server.status : 'unknown'}
                       color="neon-cyan"

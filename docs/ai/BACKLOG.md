@@ -1,7 +1,7 @@
 # NightDevWeb2 Backlog
 
-Updated on 2026-11-25
-Last reviewed: 2026-11-25
+Updated on 2026-12-10
+Last reviewed: 2026-12-10
 
 Review note: Synced to main `25ea65c` (through PR #245). Long-completed April/June "Now" items were moved to `docs/ai/archive/BACKLOG_ARCHIVE.md`.
 
@@ -29,7 +29,7 @@ These still affect people trying to join or vote, as of `25ea65c`:
 - **Vote button** in the sidebar Quick Actions has no click handler and no vote page or vote-site URL. Store, Discord, and Stats next to it do work (`/store`, Discord invite, `/servers`).
 - **Download Network Tool** on the Servers page is a button with no handler and no downloadable asset.
 - **View Stats** on non-Unturned server cards has no handler.
-- **Ops:** add a Steam Web API key (`STEAM_API_KEY` in Vercel, or `steam_api_key` in admin integrations) so the live status panel can show Online/Offline instead of Unknown. This is configuration, not a code change. After a NightRespawnPilot restart, update `NIGHTRESPAWN_PILOT_SERVER_CODE`.
+- **Ops:** add a Steam Web API key (`STEAM_API_KEY` in Vercel, or `steam_api_key` in admin integrations) so the live status panel can show Online/Offline instead of Not set up. Better: set `NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS` (public `host:gamePort`) for a direct A2S query with real player count and latency. This is configuration, not a code change. After a NightRespawnPilot restart, update `NIGHTRESPAWN_PILOT_SERVER_CODE`.
 
 ### Unify remaining API drift
 

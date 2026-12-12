@@ -1,6 +1,6 @@
 # NightDevWeb2 Memory
 
-Last reviewed: 2026-11-25
+Last reviewed: 2026-12-10
 
 Review note: Docs synced to main `25ea65c` (through PR #245) on 2026-11-25. Reviewed README, env examples, feature inventory, incomplete-features plan, product requirements, and the unify-API refactor track against shipped code.
 
@@ -69,7 +69,7 @@ Live URLs are hash paths (example: `/#/servers`).
 
 ### Live Server Status
 
-- Configured in `src/lib/configuredServers.ts` from `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, and `NIGHTRESPAWN_PILOT_INTERNAL_ADDRESS`. The Server Code changes on every dedicated-server restart.
+- Configured in `src/lib/configuredServers.ts` from `NIGHTRESPAWN_PILOT_ENABLED`, `NIGHTRESPAWN_PILOT_SERVER_CODE`, and optional `NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS` (live A2S query). The Server Code changes on every dedicated-server restart.
 - `getLiveConfiguredServers` (used by both API entrypoints) calls `checkSteamServerStatus`: Steam `IGameServersService/GetServerList` with filter `\appid\304930\name_match\NightRespawnPilot*`, matched on the Server Code.
 - Key resolution reuses `resolveSteamApiKey` (`STEAM_API_KEY`, then `steam_api_key`).
 - Status is `online`, `offline`, or `unknown`. Unknown is used when there is no key, Steam errors, or the 4-second timeout fires. Online is never assumed from a configured code alone. Confirmed Steam results are cached for 30 seconds.
@@ -145,6 +145,8 @@ Live URLs are hash paths (example: `/#/servers`).
 **2026-11-25 (PR #244)**: Live-site polish: nav breakpoints (hamburger uses `lg:hidden`), floating forum post menu, Home vs Forums routes, servers/store fixes, focus ring.
 
 **2026-11-25 (PR #243)**: CodeQL sanitize test fix (fixed expected strings; `js/incomplete-multi-character-sanitization`).
+
+**2026-12-10**: Real server status. `src/lib/a2sQuery.ts` (Steam A2S over UDP, port+1) is tried first when `NIGHTRESPAWN_PILOT_PUBLIC_ADDRESS` is set, then the Steam Web API list. A check that ran but could not reach the server is Offline; Not set up (unknown) only when no check is configured. 30s cache. Home banner and sidebar badge follow the live check (no hardcoded status or latency). Private/internal addresses are no longer exposed (`internal_address` removed, `redactPrivateIp` on server rows). Pre-render redirect (`src/lib/pathRedirect.ts`) moves plain paths like `/lfg` to `/#/lfg`.
 
 **2026-11-25 (PR #242)**: Forum backend: author delete, locked-thread replies blocked server-side (staff exempt), `edited_at` plus an Edited label, shared `src/lib/forumPermissions.ts` used by both API entrypoints.
 

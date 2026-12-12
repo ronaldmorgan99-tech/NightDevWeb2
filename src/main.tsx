@@ -4,6 +4,12 @@ import App from './App.tsx';
 import './index.css';
 import { apiFetch } from './lib/api';
 import { FrontendErrorBoundary, initializeFrontendMonitoring } from './lib/monitoring';
+import { redirectPathToHashRoute } from './lib/pathRedirect';
+
+// Shared links like /lfg (no "#") would otherwise land on the home page; move them to /#/lfg first.
+if (typeof window !== 'undefined') {
+  redirectPathToHashRoute();
+}
 
 initializeFrontendMonitoring();
 

@@ -29,9 +29,10 @@ async function pingDatabase(db: IDatabase): Promise<AdminHealthLevel> {
   }
 }
 
-function summarizeSteamServers(servers: Array<{ status?: string }>): AdminHealthLevel {
+function summarizeSteamServers(servers: Array<{ status?: string; verified?: boolean }>): AdminHealthLevel {
   if (servers.some((server) => server.status === 'online')) return 'online';
-  if (servers.some((server) => server.status === 'offline')) return 'offline';
+  // Public pages show an unreachable check as Offline; for staff, only a confirmed answer counts as offline.
+  if (servers.some((server) => server.status === 'offline' && server.verified)) return 'offline';
   return 'unknown';
 }
 

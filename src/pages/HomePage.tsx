@@ -5,6 +5,7 @@ import { MessageSquare, ChevronRight, Users, Gamepad2, Server, Globe, Newspaper,
 import { motion } from 'motion/react';
 import { fetchNews, newsExcerpt, formatNewsDate, type NewsItem } from '../lib/news';
 import { AuthorLink } from '../components/UserAvatar';
+import { fetchServerList, summarizeNetworkStatus, type NetworkServer } from '../lib/networkStatus';
 
 interface CommunityStats {
   users: number;
@@ -34,6 +35,19 @@ const HomePage: React.FC = () => {
     staleTime: 60_000,
     retry: 1
   });
+
+  const { data: liveServers, isLoading: isServersLoading, isError: isServersError } = useQuery<NetworkServer[]>({
+    queryKey: ['servers'],
+    refetchInterval: 10000,
+    queryFn: fetchServerList
+  });
+  const networkStatus = summarizeNetworkStatus(liveServers, { isLoading: isServersLoading, isError: isServersError });
+  const bannerTone = {
+    online: { box: 'bg-neon-green/10 border-neon-green/30', dot: 'bg-neon-green animate-pulse shadow-[0_0_8px_#39ff14]', text: 'text-neon-green' },
+    offline: { box: 'bg-red-500/10 border-red-500/30', dot: 'bg-red-500', text: 'text-red-400' },
+    checking: { box: 'bg-amber-400/10 border-amber-400/30', dot: 'bg-amber-400 animate-pulse', text: 'text-amber-300' },
+    unknown: { box: 'bg-zinc-500/10 border-zinc-500/30', dot: 'bg-zinc-400', text: 'text-zinc-300' }
+  }[networkStatus.state];
 
   const { data: news, isLoading: isNewsLoading, isError: isNewsError } = useQuery<NewsItem[]>({
     queryKey: ['homepage-news'],
@@ -70,9 +84,14 @@ const HomePage: React.FC = () => {
         </div>
         
         <div className="relative z-10 h-full flex flex-col justify-center p-12 md:p-20 max-w-4xl">
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-neon-magenta/10 border border-neon-magenta/30 rounded-full mb-8 backdrop-blur-md">
-            <div className="w-2 h-2 bg-neon-magenta rounded-full animate-pulse shadow-[0_0_8px_#ff00ff]" />
-            <span className="text-[10px] uppercase font-black tracking-[0.3em] text-neon-magenta neon-glow-magenta">SYSTEM ONLINE // V2.5.0</span>
+          <div
+            className={`inline-flex items-center gap-2 px-4 py-1.5 border rounded-full mb-8 backdrop-blur-md ${bannerTone.box}`}
+            role="status"
+            data-testid="home-status-banner"
+            data-status={networkStatus.state}
+          >
+            <div className={`w-2 h-2 rounded-full ${bannerTone.dot}`} />
+            <span className={`text-[10px] uppercase font-black tracking-[0.3em] ${bannerTone.text}`}>{networkStatus.label}</span>
           </div>
           
           <h1 className="flex flex-col gap-2 mb-8">
@@ -101,17 +120,14 @@ const HomePage: React.FC = () => {
           </div>
         </div>
 
-        {/* HUD Elements */}
-        <div className="absolute bottom-10 right-10 hidden md:flex flex-col items-end gap-4 opacity-40">
-          <div className="flex gap-2">
-            {[1, 2, 3, 4, 5].map(i => (
-              <div key={i} className="w-1 h-8 bg-neon-cyan/30" />
-            ))}
+        {/* Latency is shown only when the live server check actually measured one. */}
+        {networkStatus.state === 'online' && networkStatus.latencyMs !== null && (
+          <div className="absolute bottom-10 right-10 hidden md:block opacity-60" data-testid="home-latency">
+            <div className="text-[10px] font-mono text-neon-cyan uppercase tracking-widest">
+              LATENCY: {networkStatus.latencyMs}MS
+            </div>
           </div>
-          <div className="text-[10px] font-mono text-neon-cyan uppercase tracking-widest">
-            LATENCY: 12MS // UPLINK: STABLE
-          </div>
-        </div>
+        )}
       </section>
 
       {/* Latest News */}
