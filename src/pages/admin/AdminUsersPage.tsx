@@ -205,7 +205,7 @@ const AdminUsersPage: React.FC = () => {
 
       <div className="lg:hidden space-y-3">
         {filteredUsers.map((user) => (
-          <article key={user.id} className="cyber-card border-white/5 overflow-visible p-4 space-y-3">
+          <article key={user.id} className={`cyber-card border-white/5 overflow-visible p-4 space-y-3 relative ${activeMenu === user.id ? 'z-30' : ''}`}>
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 shrink-0 rounded-xl bg-cyber-black border border-white/10 flex items-center justify-center text-xs font-black text-white">
                 {getUserAvatarInitial(user)}
