@@ -89,24 +89,24 @@ const AdminModerationPage: React.FC = () => {
   const normalizedAuditLogs = asArray(auditLogs);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-bold text-white mb-2">Moderation Center</h1>
+    <div className="space-y-8 min-w-0">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 lg:gap-6">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold text-white mb-2 break-words">Moderation Center</h1>
           <p className="text-zinc-400">Handle community reports and review moderation history.</p>
         </div>
 
-        <div className="flex bg-[#121214] border border-white/5 p-1 rounded-xl">
+        <div className="flex w-full flex-col gap-1 bg-[#121214] border border-white/5 p-1 rounded-xl sm:w-auto sm:flex-row">
           <button
             onClick={() => setActiveTab('reports')}
-            className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'reports' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'}`}
+            className={`flex w-full sm:w-auto max-lg:min-h-11 items-center justify-center gap-2 px-4 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'reports' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'}`}
           >
             <ShieldAlert className="w-4 h-4" />
             Pending Reports
           </button>
           <button
             onClick={() => setActiveTab('audit')}
-            className={`flex items-center gap-2 px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'audit' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'}`}
+            className={`flex w-full sm:w-auto max-lg:min-h-11 items-center justify-center gap-2 px-4 sm:px-6 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'audit' ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/20' : 'text-zinc-500 hover:text-white'}`}
           >
             <History className="w-4 h-4" />
             Audit Log
@@ -134,9 +134,9 @@ const AdminModerationPage: React.FC = () => {
             ) : (
               normalizedReports.map((report) => (
                 <div key={report.id} className="bg-[#121214] border border-white/5 rounded-2xl overflow-hidden">
-                  <div className="p-6 flex flex-col md:flex-row gap-6">
-                    <div className="flex-1 space-y-4">
-                      <div className="flex items-center gap-3">
+                  <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-4 lg:gap-6">
+                    <div className="flex-1 min-w-0 space-y-4">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <div className={`px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest ${
                           report.target_type === 'post' ? 'bg-indigo-500/10 text-indigo-400' :
                           report.target_type === 'thread' ? 'bg-emerald-500/10 text-emerald-400' :
@@ -152,7 +152,7 @@ const AdminModerationPage: React.FC = () => {
                       </div>
                       
                       <div className="p-4 bg-white/[0.02] border border-white/5 rounded-xl">
-                        <p className="text-sm text-zinc-400 italic">"{report.reason}"</p>
+                        <p className="text-sm text-zinc-400 italic break-words">"{report.reason}"</p>
                       </div>
 
                       <div className="text-xs text-zinc-500">
@@ -160,34 +160,34 @@ const AdminModerationPage: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex md:flex-col gap-2 justify-center">
+                    <div className="grid grid-cols-1 min-[420px]:grid-cols-2 lg:flex lg:w-auto lg:flex-col gap-2 lg:justify-center">
                       <button 
                         onClick={() => handleAction(report.id, 'dismiss')}
-                        className="flex items-center gap-2 px-4 py-2 bg-white/5 text-zinc-400 hover:text-white rounded-lg text-xs font-bold transition-all"
+                        className="flex max-lg:min-h-11 items-center justify-center lg:justify-start gap-2 px-4 py-2 bg-white/5 text-zinc-400 hover:text-white rounded-lg text-xs font-bold transition-all"
                       >
                         <XCircle className="w-4 h-4" /> Dismiss
                       </button>
                       <button 
                         onClick={() => handleAction(report.id, 'warn')}
-                        className="flex items-center gap-2 px-4 py-2 bg-yellow-500/10 text-yellow-500 hover:bg-yellow-500/20 rounded-lg text-xs font-bold transition-all"
+                        className="flex max-lg:min-h-11 items-center justify-center lg:justify-start gap-2 px-4 py-2 bg-yellow-500/10 text-yellow-500 hover:bg-yellow-500/20 rounded-lg text-xs font-bold transition-all"
                       >
                         <AlertTriangle className="w-4 h-4" /> Warn User
                       </button>
                       <button 
                         onClick={() => handleAction(report.id, 'hide')}
-                        className="flex items-center gap-2 px-4 py-2 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 rounded-lg text-xs font-bold transition-all"
+                        className="flex max-lg:min-h-11 items-center justify-center lg:justify-start gap-2 px-4 py-2 bg-orange-500/10 text-orange-500 hover:bg-orange-500/20 rounded-lg text-xs font-bold transition-all"
                       >
                         <EyeOff className="w-4 h-4" /> Hide Content
                       </button>
                       <button 
                         onClick={() => handleAction(report.id, 'remove')}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500/20 rounded-lg text-xs font-bold transition-all"
+                        className="flex max-lg:min-h-11 items-center justify-center lg:justify-start gap-2 px-4 py-2 bg-red-500/10 text-red-500 hover:bg-red-500/20 rounded-lg text-xs font-bold transition-all"
                       >
                         <Trash2 className="w-4 h-4" /> Remove Content
                       </button>
                       <button 
                         onClick={() => handleAction(report.id, 'suspend')}
-                        className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg text-xs font-bold transition-all shadow-lg shadow-red-600/20"
+                        className="flex max-lg:min-h-11 items-center justify-center lg:justify-start gap-2 px-4 py-2 bg-red-600 text-white hover:bg-red-700 rounded-lg text-xs font-bold transition-all shadow-lg shadow-red-600/20 min-[420px]:col-span-2 lg:col-span-1"
                       >
                         <UserMinus className="w-4 h-4" /> Suspend User
                       </button>
@@ -213,6 +213,35 @@ const AdminModerationPage: React.FC = () => {
                 <p className="text-xs font-black text-zinc-500 uppercase tracking-widest">No moderation audit records returned</p>
               </div>
             ) : (
+            <>
+            <div className="lg:hidden divide-y divide-white/5">
+              {normalizedAuditLogs.map((log) => (
+                <article key={log.id} className="p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 shrink-0 rounded-lg bg-indigo-600 flex items-center justify-center text-xs font-bold text-white">
+                        {log.moderator_name.charAt(0).toUpperCase()}
+                      </div>
+                      <span className="font-bold text-white truncate">{log.moderator_name}</span>
+                    </div>
+                    <div className={`shrink-0 inline-flex items-center gap-1 text-[10px] uppercase tracking-widest font-bold px-2 py-1 rounded-md ${
+                      log.action_type === 'dismiss' ? 'bg-zinc-800 text-zinc-400' :
+                      log.action_type === 'warn' ? 'bg-yellow-500/10 text-yellow-500' :
+                      log.action_type === 'hide' ? 'bg-orange-500/10 text-orange-500' :
+                      'bg-red-500/10 text-red-500'
+                    }`}>
+                      {log.action_type}
+                    </div>
+                  </div>
+                  <p className="text-xs text-zinc-400">
+                    <span className="capitalize">{log.target_type}</span>{log.target_type === 'rules' ? '' : ` #${log.target_id}`}
+                  </p>
+                  <p className="text-xs text-zinc-500 break-words">{log.reason || 'No reason provided'}</p>
+                  <p className="text-xs text-zinc-600">{new Date(log.created_at).toLocaleString()}</p>
+                </article>
+              ))}
+            </div>
+            <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="bg-white/5 text-[10px] uppercase tracking-widest font-bold text-zinc-500">
@@ -261,6 +290,8 @@ const AdminModerationPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            </div>
+            </>
             )}
           </motion.div>
         )}

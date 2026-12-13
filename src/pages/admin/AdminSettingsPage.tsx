@@ -154,16 +154,16 @@ const AdminSettingsPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">Core <span className="text-neon-cyan neon-glow-cyan">Settings</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">System Configuration // Global Protocol Management</p>
+    <div className="space-y-8 lg:space-y-12">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">Core <span className="text-neon-cyan neon-glow-cyan">Settings</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">System Configuration // Global Protocol Management</p>
         </div>
         <button 
           onClick={handleSave}
           disabled={isSaving}
-          className="cyber-button cyber-button-primary px-8 py-4 flex items-center gap-3 disabled:opacity-50"
+          className="cyber-button cyber-button-primary w-full lg:w-auto justify-center px-8 py-4 flex items-center gap-3 disabled:opacity-50 max-lg:min-h-11"
         >
           {isSaving ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
           <span className="text-xs">{isSaving ? 'Synchronizing...' : 'Save Changes'}</span>
@@ -192,14 +192,14 @@ const AdminSettingsPage: React.FC = () => {
         </motion.div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-12">
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 lg:gap-12">
         {/* Settings Navigation */}
-        <div className="lg:col-span-1 space-y-2">
+        <div className="lg:col-span-1 flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
           {tabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border ${
+              className={`shrink-0 lg:w-full flex items-center gap-4 px-4 lg:px-6 py-3 lg:py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all border max-lg:min-h-11 ${
                 activeTab === tab.id
                   ? 'bg-neon-cyan/10 text-neon-cyan border-neon-cyan/30 shadow-[0_0_20px_rgba(0,243,255,0.1)]'
                   : 'text-zinc-500 border-transparent hover:text-white hover:bg-white/5'
@@ -219,7 +219,7 @@ const AdminSettingsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-8"
             >
-              <div className="cyber-card border-white/5 p-8 space-y-8">
+              <div className="cyber-card border-white/5 p-4 sm:p-8 space-y-6 sm:space-y-8">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Site Name<NotActiveBadge label="Saved, not shown on site yet" /></label>
@@ -250,12 +250,12 @@ const AdminSettingsPage: React.FC = () => {
                     className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all resize-none"
                   />
                 </div>
-                <div className="flex items-center justify-between p-6 bg-neon-pink/5 border border-neon-pink/20 rounded-2xl">
-                  <div className="flex items-center gap-4">
-                    <AlertTriangle className="w-6 h-6 text-neon-pink" />
-                    <div>
-                      <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Maintenance Mode<NotActiveBadge /></h4>
-                      <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Disable public access to the terminal</p>
+                <div className="flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6 bg-neon-pink/5 border border-neon-pink/20 rounded-2xl">
+                  <div className="flex items-start gap-4 min-w-0 flex-1">
+                    <AlertTriangle className="w-6 h-6 text-neon-pink shrink-0" />
+                    <div className="min-w-0">
+                      <h4 className="text-sm font-black text-white uppercase italic tracking-tight break-words">Maintenance Mode<NotActiveBadge /></h4>
+                      <p className="text-[10px] text-zinc-500 uppercase tracking-wide sm:tracking-widest break-words">Disable public access to the terminal</p>
                     </div>
                   </div>
                   <button 
@@ -279,11 +279,11 @@ const AdminSettingsPage: React.FC = () => {
               className="space-y-8"
             >
               <NotActiveNotice />
-              <fieldset disabled className="cyber-card border-white/5 p-8 space-y-8 opacity-50 cursor-not-allowed">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">New Registrations<NotActiveBadge /></h4>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Allow new operatives to join the network</p>
+              <fieldset disabled className="cyber-card border-white/5 p-4 sm:p-8 space-y-6 sm:space-y-8 opacity-50 cursor-not-allowed">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight break-words">New Registrations<NotActiveBadge /></h4>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-wide sm:tracking-widest break-words">Allow new operatives to join the network</p>
                   </div>
                   <button 
                     onClick={() => handleSettingChange('allow_registrations', !settings.allow_registrations)}
@@ -292,10 +292,10 @@ const AdminSettingsPage: React.FC = () => {
                     <div className={`absolute w-4 h-4 rounded-full transition-all ${settings.allow_registrations ? 'bg-neon-cyan right-1 shadow-[0_0_10px_rgba(0,243,255,0.5)]' : 'bg-zinc-500 left-1'} top-1`} />
                   </button>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Email Verification<NotActiveBadge /></h4>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Require uplink confirmation for new accounts</p>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight break-words">Email Verification<NotActiveBadge /></h4>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-wide sm:tracking-widest break-words">Require uplink confirmation for new accounts</p>
                   </div>
                   <button 
                     onClick={() => handleSettingChange('require_email_verification', !settings.require_email_verification)}
@@ -335,7 +335,7 @@ const AdminSettingsPage: React.FC = () => {
               className="space-y-8"
             >
               <NotActiveNotice />
-              <fieldset disabled className="cyber-card border-white/5 p-8 space-y-8 opacity-50 cursor-not-allowed">
+              <fieldset disabled className="cyber-card border-white/5 p-4 sm:p-8 space-y-6 sm:space-y-8 opacity-50 cursor-not-allowed">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Threads Per Page<NotActiveBadge /></label>
@@ -356,10 +356,10 @@ const AdminSettingsPage: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight">Allow Signatures<NotActiveBadge /></h4>
-                    <p className="text-[10px] text-zinc-500 uppercase tracking-widest">Enable custom operative signatures in posts</p>
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="min-w-0">
+                    <h4 className="text-sm font-black text-white uppercase italic tracking-tight break-words">Allow Signatures<NotActiveBadge /></h4>
+                    <p className="text-[10px] text-zinc-500 uppercase tracking-wide sm:tracking-widest break-words">Enable custom operative signatures in posts</p>
                   </div>
                   <button 
                     onClick={() => handleSettingChange('allow_signatures', !settings.allow_signatures)}
@@ -378,13 +378,13 @@ const AdminSettingsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-8"
             >
-              <div className="cyber-card border-white/5 p-12 flex flex-col items-center justify-center text-center space-y-6 min-h-[400px]">
+              <div className="cyber-card border-white/5 p-6 sm:p-12 flex flex-col items-center justify-center text-center space-y-6 min-h-[280px] sm:min-h-[400px]">
                 <div className="w-20 h-20 rounded-full bg-neon-pink/10 border border-neon-pink/30 flex items-center justify-center animate-pulse">
                   <AlertTriangle className="w-10 h-10 text-neon-pink" />
                 </div>
                 <div>
                   <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-2">Sector Under Construction</h3>
-                  <p className="text-sm text-zinc-500 uppercase tracking-widest max-w-md mx-auto">
+                  <p className="text-sm text-zinc-500 uppercase tracking-wide sm:tracking-widest max-w-md mx-auto break-words">
                     The economy protocols are currently being rewritten. Access to credit management and market configuration is restricted.
                   </p>
                 </div>
@@ -401,7 +401,7 @@ const AdminSettingsPage: React.FC = () => {
               animate={{ opacity: 1, y: 0 }}
               className="space-y-8"
             >
-              <div className="cyber-card border-white/5 p-8 space-y-8">
+              <div className="cyber-card border-white/5 p-4 sm:p-8 space-y-6 sm:space-y-8">
                 <div className="space-y-4">
                   <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 block">Primary Accent Color</label>
                   <p className="text-[10px] text-zinc-400 uppercase tracking-widest">Choose a color or enter a custom hex value</p>

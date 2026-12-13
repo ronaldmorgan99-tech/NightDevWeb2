@@ -166,3 +166,24 @@ test('(2) both API entry points expose GET /api/admin/health as a staff-only rea
     assert.doesNotMatch(source, /steam_api_key: key/);
   }
 });
+
+test('admin command center keeps a desktop sidebar and a mobile drawer', () => {
+  const layout = readFileSync(join(here, '../src/layouts/AdminLayout.tsx'), 'utf8');
+  const css = readFileSync(join(here, '../src/index.css'), 'utf8');
+  assert.match(layout, /Open admin navigation/);
+  assert.match(layout, /id="admin-sidebar"/);
+  assert.match(layout, /lg:hidden/);
+  assert.match(layout, /admin-sidebar/);
+  assert.match(css, /@media \(min-width: 1024px\)/);
+  assert.match(css, /position: sticky/);
+  assert.match(layout, /p-4 sm:p-6 lg:p-12/);
+
+  const users = readFileSync(join(here, '../src/pages/admin/AdminUsersPage.tsx'), 'utf8');
+  assert.match(users, /lg:hidden space-y-3/);
+  assert.match(users, /hidden lg:block cyber-card/);
+  assert.match(users, /data-testid="operatives-search"/);
+
+  const moderation = readFileSync(join(here, '../src/pages/admin/AdminModerationPage.tsx'), 'utf8');
+  assert.match(moderation, /lg:hidden divide-y/);
+  assert.match(moderation, /hidden lg:block overflow-x-auto/);
+});

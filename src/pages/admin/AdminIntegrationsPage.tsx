@@ -125,16 +125,16 @@ const AdminIntegrationsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">System <span className="text-neon-cyan neon-glow-cyan">Uplinks</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">External Protocol Management // Secure Data Bridges</p>
+    <div className="space-y-8 lg:space-y-12">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">System <span className="text-neon-cyan neon-glow-cyan">Uplinks</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">External Protocol Management // Secure Data Bridges</p>
         </div>
         <button 
           onClick={handleSave}
           disabled={updateMutation.isPending}
-          className="cyber-button cyber-button-primary px-10 py-4 flex items-center gap-3 relative overflow-hidden"
+          className="cyber-button cyber-button-primary w-full lg:w-auto justify-center px-8 lg:px-10 py-4 flex items-center gap-3 relative overflow-hidden max-lg:min-h-11"
         >
           <Save className="w-5 h-5" />
           <span className="text-xs font-black uppercase tracking-widest">{updateMutation.isPending ? 'Syncing...' : 'Sync Protocols'}</span>
@@ -157,31 +157,31 @@ const AdminIntegrationsPage: React.FC = () => {
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ delay: i * 0.1 }}
-            className="cyber-card border-white/5 p-8 space-y-8"
+            className="cyber-card border-white/5 p-4 sm:p-8 space-y-6 sm:space-y-8 min-w-0"
           >
-            <div className="flex items-center gap-4">
-              <div className={`p-4 rounded-xl bg-white/5 border border-white/10 ${group.color} shadow-[0_0_15px_rgba(255,255,255,0.05)]`}>
-                <group.icon className="w-7 h-7" />
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div className={`p-3 sm:p-4 shrink-0 rounded-xl bg-white/5 border border-white/10 ${group.color} shadow-[0_0_15px_rgba(255,255,255,0.05)]`}>
+                <group.icon className="w-6 h-6 sm:w-7 sm:h-7" />
               </div>
-              <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter">{group.title}</h3>
+              <h3 className="text-xl sm:text-2xl font-black text-white uppercase italic tracking-tighter break-words min-w-0">{group.title}</h3>
             </div>
 
             <div className="space-y-6">
               {group.items.map((item) => (
                 <div key={item.key} className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                  <div className="flex flex-col gap-1 sm:flex-row sm:justify-between sm:items-center">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500 min-w-0 break-words">
                       {item.label}
                       {item.inactive ? <NotActiveBadge /> : null}
                     </label>
-                    <span className="text-[8px] font-mono text-zinc-700 uppercase tracking-widest">Key: {item.key}</span>
+                    <span className="text-[8px] font-mono text-zinc-700 uppercase tracking-widest break-all sm:shrink-0">Key: {item.key}</span>
                   </div>
                   <div className="relative group">
                     {item.type === 'textarea' ? (
                       <textarea
                         rows={6}
                         disabled={Boolean(item.inactive)}
-                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all resize-y disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full min-h-11 bg-cyber-black border border-white/10 rounded-xl px-4 py-3 sm:py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all resize-y disabled:opacity-50 disabled:cursor-not-allowed"
                         placeholder={item.placeholder}
                         value={localSettings[item.key] || ''}
                         onChange={(e) => setLocalSettings({ ...localSettings, [item.key]: e.target.value })}
@@ -190,7 +190,7 @@ const AdminIntegrationsPage: React.FC = () => {
                       <input
                         type={item.type}
                         disabled={Boolean(item.inactive)}
-                        className="w-full bg-cyber-black border border-white/10 rounded-xl px-4 py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="w-full min-h-11 bg-cyber-black border border-white/10 rounded-xl px-4 py-3 sm:py-4 text-sm text-white focus:border-neon-cyan/50 outline-none transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                         placeholder={item.placeholder}
                         value={localSettings[item.key] || ''}
                         onChange={(e) => setLocalSettings({ ...localSettings, [item.key]: e.target.value })}
@@ -210,7 +210,7 @@ const AdminIntegrationsPage: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="cyber-card border-white/5 p-8 bg-gradient-to-br from-white/[0.02] to-transparent"
+          className="cyber-card border-white/5 p-4 sm:p-8 bg-gradient-to-br from-white/[0.02] to-transparent min-w-0"
         >
           <div className="flex items-center gap-4 mb-8">
             <div className="p-3 rounded-xl bg-white/5 border border-white/10 text-neon-cyan">
@@ -225,7 +225,7 @@ const AdminIntegrationsPage: React.FC = () => {
               { label: 'Steam API Key', status: health?.steam_key_configured ? 'Configured' : (health ? 'Not configured' : 'Unknown'), color: health?.steam_key_configured ? 'text-neon-green' : 'text-zinc-500' },
               { label: 'Steam Servers', status: formatHealthLevel(health?.steam_servers), color: healthTone[health?.steam_servers ?? 'unknown'] },
             ].map((stat) => (
-              <div key={stat.label} className="flex items-center justify-between p-4 bg-white/5 border border-white/10 rounded-xl">
+              <div key={stat.label} className="flex flex-wrap items-center justify-between gap-2 p-4 bg-white/5 border border-white/10 rounded-xl">
                 <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">{stat.label}</span>
                 <span className={`text-[10px] font-black uppercase tracking-widest ${stat.color}`}>{stat.status}</span>
               </div>

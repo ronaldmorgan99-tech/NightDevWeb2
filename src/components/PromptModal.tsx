@@ -40,14 +40,14 @@ const PromptModal: React.FC<PromptModalProps> = ({
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="relative w-full max-w-md bg-[#121214] border border-white/5 rounded-2xl shadow-2xl overflow-hidden"
+            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto bg-[#121214] border border-white/5 rounded-2xl shadow-2xl"
           >
             <div className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-400">
                   <MessageSquare className="w-6 h-6" />
                 </div>
-                <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
+                <button onClick={onClose} aria-label="Close" className="inline-flex h-11 w-11 items-center justify-center text-zinc-500 hover:text-white transition-colors">
                   <X className="w-5 h-5" />
                 </button>
               </div>
@@ -64,10 +64,10 @@ const PromptModal: React.FC<PromptModalProps> = ({
                 />
               </div>
 
-              <div className="flex gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <button
                   onClick={onClose}
-                  className="flex-1 px-4 py-2 bg-white/5 text-white text-sm font-bold rounded-xl hover:bg-white/10 transition-all border border-white/5"
+                  className="flex-1 min-h-11 px-4 py-2 bg-white/5 text-white text-sm font-bold rounded-xl hover:bg-white/10 transition-all border border-white/5"
                 >
                   {cancelText}
                 </button>
@@ -78,7 +78,7 @@ const PromptModal: React.FC<PromptModalProps> = ({
                     onClose();
                   }}
                   disabled={!value.trim()}
-                  className="flex-1 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-11 px-4 py-2 bg-indigo-600 text-white text-sm font-bold rounded-xl hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {confirmText}
                 </button>

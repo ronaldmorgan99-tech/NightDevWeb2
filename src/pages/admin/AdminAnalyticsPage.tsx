@@ -55,13 +55,13 @@ const AdminAnalyticsPage: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">Network <span className="text-neon-cyan neon-glow-cyan">Analytics</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">Real-time Data Streams // System Performance Metrics</p>
+    <div className="space-y-8 lg:space-y-12 min-w-0">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">Network <span className="text-neon-cyan neon-glow-cyan">Analytics</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">Real-time Data Streams // System Performance Metrics</p>
         </div>
-        <div className="flex items-center gap-4 px-6 py-3 bg-white/5 border border-white/10 rounded-2xl">
+        <div className="flex items-center gap-4 px-4 sm:px-6 py-3 bg-white/5 border border-white/10 rounded-2xl w-full sm:w-auto max-lg:min-h-11">
           <div className="w-2 h-2 rounded-full bg-neon-green animate-pulse shadow-[0_0_10px_#39FF14]" />
           <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Live Uplink Active</span>
         </div>
@@ -77,7 +77,7 @@ const AdminAnalyticsPage: React.FC = () => {
             transition={{ delay: i * 0.1 }}
             className="cyber-card border-white/5 p-6 group"
           >
-            <div className="flex items-start justify-between mb-4">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
               <div className={`p-3 rounded-xl bg-white/5 border border-white/10 group-hover:border-current transition-colors ${stat.color}`}>
                 <stat.icon className="w-6 h-6" />
               </div>
@@ -85,7 +85,7 @@ const AdminAnalyticsPage: React.FC = () => {
             </div>
             <div className="space-y-1">
               <p className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{stat.label}</p>
-              <p className={`text-3xl font-black italic tracking-tighter ${stat.color} ${stat.glow}`}>{stat.value}</p>
+              <p className={`text-2xl sm:text-3xl font-black italic tracking-tighter break-words ${stat.color} ${stat.glow}`}>{stat.value}</p>
             </div>
           </motion.div>
         ))}
@@ -96,13 +96,13 @@ const AdminAnalyticsPage: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="cyber-card border-white/5 p-8"
+          className="cyber-card border-white/5 p-4 sm:p-8 min-w-0"
         >
-          <div className="flex items-center justify-between mb-8">
-            <h3 className="text-xl font-black text-white uppercase italic tracking-tight">Operative Onboarding</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+            <h3 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-tight">Operative Onboarding</h3>
             <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Last 7 Cycles</span>
           </div>
-          <div className="h-80 w-full">
+          <div className="h-56 sm:h-80 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={registrations}>
                 <defs>
@@ -118,7 +118,7 @@ const AdminAnalyticsPage: React.FC = () => {
                   fontSize={10} 
                   tickFormatter={(val) => val.split('-').slice(1).join('/')}
                 />
-                <YAxis stroke="#ffffff20" fontSize={10} />
+                <YAxis stroke="#ffffff20" fontSize={10} width={36} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #ffffff10', borderRadius: '12px' }}
                   itemStyle={{ color: '#00f3ff', fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' }}
@@ -140,13 +140,13 @@ const AdminAnalyticsPage: React.FC = () => {
         <motion.div 
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
-          className="cyber-card border-white/5 p-8"
+          className="cyber-card border-white/5 p-4 sm:p-8 min-w-0"
         >
-          <div className="flex items-center justify-between mb-8">
-            <h3 className="text-xl font-black text-white uppercase italic tracking-tight">Market Liquidity</h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6 sm:mb-8">
+            <h3 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-tight">Market Liquidity</h3>
             <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">Revenue Flow</span>
           </div>
-          <div className="h-80 w-full">
+          <div className="h-56 sm:h-80 w-full min-w-0">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={orders}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#ffffff05" vertical={false} />
@@ -156,7 +156,7 @@ const AdminAnalyticsPage: React.FC = () => {
                   fontSize={10} 
                   tickFormatter={(val) => val.split('-').slice(1).join('/')}
                 />
-                <YAxis stroke="#ffffff20" fontSize={10} />
+                <YAxis stroke="#ffffff20" fontSize={10} width={36} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#0a0a0a', border: '1px solid #ffffff10', borderRadius: '12px' }}
                   itemStyle={{ color: '#39FF14', fontSize: '10px', textTransform: 'uppercase', fontWeight: 'bold' }}
