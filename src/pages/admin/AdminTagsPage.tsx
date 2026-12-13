@@ -65,15 +65,15 @@ const AdminTagsPage: React.FC = () => {
   const safeTags = Array.isArray(tags) ? tags : [];
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">Data <span className="text-neon-cyan neon-glow-cyan">Tags</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">Classify Network Transmissions // Visual Identification Protocols</p>
+    <div className="space-y-8 lg:space-y-12">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">Data <span className="text-neon-cyan neon-glow-cyan">Tags</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">Classify Network Transmissions // Visual Identification Protocols</p>
         </div>
         <button 
           onClick={() => setIsAdding(true)}
-          className="cyber-button cyber-button-primary px-8 py-4 flex items-center gap-3"
+          className="cyber-button cyber-button-primary w-full lg:w-auto justify-center px-8 py-4 flex items-center gap-3 max-lg:min-h-11"
         >
           <Plus className="w-5 h-5" />
           <span className="text-xs">Generate New Tag</span>
@@ -94,21 +94,23 @@ const AdminTagsPage: React.FC = () => {
             />
             
             <div className="flex flex-col h-full justify-between space-y-4">
-              <div className="flex items-start justify-between">
-                <div className="flex items-center gap-3">
-                  <TagIcon className="w-5 h-5" style={{ color: tag.color }} />
-                  <span className="text-lg font-black text-white uppercase italic tracking-tight">{tag.name}</span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-3 min-w-0">
+                  <TagIcon className="w-5 h-5 shrink-0" style={{ color: tag.color }} />
+                  <span className="text-lg font-black text-white uppercase italic tracking-tight break-words">{tag.name}</span>
                 </div>
-                <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-1 shrink-0 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                   <button 
                     onClick={() => setEditingTag(tag)}
-                    className="p-2 text-zinc-500 hover:text-white transition-colors"
+                    aria-label={`Edit tag ${tag.name}`}
+                    className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-white transition-colors"
                   >
                     <Edit2 className="w-4 h-4" />
                   </button>
                   <button 
                     onClick={() => setConfirmDelete(tag)}
-                    className="p-2 text-zinc-500 hover:text-neon-pink transition-colors"
+                    aria-label={`Delete tag ${tag.name}`}
+                    className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-neon-pink transition-colors"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -142,7 +144,7 @@ const AdminTagsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Generate Tag</h3>
               <div className="space-y-6">
@@ -173,7 +175,7 @@ const AdminTagsPage: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setIsAdding(false)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Abort</button>
                   <button 
                     onClick={() => createMutation.mutate(newTag)}
@@ -198,7 +200,7 @@ const AdminTagsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Modify Tag</h3>
               <div className="space-y-6">
@@ -228,7 +230,7 @@ const AdminTagsPage: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setEditingTag(null)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Abort</button>
                   <button 
                     onClick={() => updateMutation.mutate(editingTag)}
@@ -253,7 +255,7 @@ const AdminTagsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-pink/30 rounded-3xl p-8 relative z-10 overflow-hidden"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-pink/30 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-neon-pink to-transparent opacity-50" />
               
@@ -270,7 +272,7 @@ const AdminTagsPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex gap-4 w-full pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full pt-4">
                   <button 
                     onClick={() => setConfirmDelete(null)}
                     className="flex-1 px-6 py-4 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all"

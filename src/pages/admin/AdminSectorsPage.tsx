@@ -114,15 +114,15 @@ const AdminSectorsPage: React.FC = () => {
   const safeCategories = Array.isArray(categories) ? categories : [];
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">Sector <span className="text-neon-cyan neon-glow-cyan">Management</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">Configure Forum Hierarchy // Access Control Protocols</p>
+    <div className="space-y-8 lg:space-y-12">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">Sector <span className="text-neon-cyan neon-glow-cyan">Management</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">Configure Forum Hierarchy // Access Control Protocols</p>
         </div>
         <button 
           onClick={() => setIsAddingCategory(true)}
-          className="cyber-button cyber-button-primary px-8 py-4 flex items-center gap-3"
+          className="cyber-button cyber-button-primary w-full lg:w-auto justify-center px-8 py-4 flex items-center gap-3 max-lg:min-h-11"
         >
           <Plus className="w-5 h-5" />
           <span className="text-xs">Initialize New Sector</span>
@@ -140,16 +140,17 @@ const AdminSectorsPage: React.FC = () => {
             className="cyber-card border-white/5 overflow-hidden"
           >
             {/* Category Header */}
-            <div className="p-6 bg-white/[0.02] border-b border-white/5 flex items-center justify-between group">
-              <div className="flex items-center gap-4">
-                <GripVertical className="w-5 h-5 text-zinc-700 cursor-grab" />
-                <h2 className="text-xl font-black text-white uppercase italic tracking-tight">{category.name}</h2>
-                <span className="text-[10px] font-black text-zinc-600 uppercase tracking-widest px-2 py-1 bg-white/5 rounded">ID: {category.id}</span>
+            <div className="p-4 sm:p-6 bg-white/[0.02] border-b border-white/5 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between group">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                <GripVertical className="w-5 h-5 shrink-0 text-zinc-700 cursor-grab" />
+                <h2 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-tight break-words min-w-0">{category.name}</h2>
+                <span className="shrink-0 text-[10px] font-black text-zinc-600 uppercase tracking-widest px-2 py-1 bg-white/5 rounded">ID: {category.id}</span>
               </div>
-              <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex flex-wrap items-center gap-2 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                 <button 
                   onClick={() => setEditingCategory(category)}
-                  className="p-2 text-zinc-500 hover:text-white transition-colors"
+                  aria-label={`Edit sector ${category.name}`}
+                  className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-white transition-colors"
                 >
                   <Edit2 className="w-4 h-4" />
                 </button>
@@ -157,13 +158,14 @@ const AdminSectorsPage: React.FC = () => {
                   onClick={() => {
                     setConfirmDelete({ type: 'category', id: category.id, name: category.name });
                   }}
-                  className="p-2 text-zinc-500 hover:text-neon-pink transition-colors"
+                  aria-label={`Delete sector ${category.name}`}
+                  className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-neon-pink transition-colors"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
                 <button 
                   onClick={() => setAddingForumToCategory(category.id)}
-                  className="flex items-center gap-2 px-3 py-1.5 bg-neon-cyan/10 text-neon-cyan border border-neon-cyan/30 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-neon-cyan/20 transition-all"
+                  className="inline-flex max-lg:min-h-11 items-center gap-2 px-3 py-1.5 bg-neon-cyan/10 text-neon-cyan border border-neon-cyan/30 rounded-lg text-[10px] font-black uppercase tracking-widest hover:bg-neon-cyan/20 transition-all"
                 >
                   <Plus className="w-3 h-3" /> Add Forum
                 </button>
@@ -173,21 +175,22 @@ const AdminSectorsPage: React.FC = () => {
             {/* Forums List */}
             <div className="divide-y divide-white/5">
               {forums.map((forum) => (
-                <div key={forum.id} className="p-6 flex items-center gap-6 hover:bg-white/[0.01] transition-colors group">
-                  <div className="w-12 h-12 rounded-xl bg-cyber-black border border-white/10 flex items-center justify-center group-hover:border-neon-cyan/30 transition-colors">
+                <div key={forum.id} className="p-4 sm:p-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-6 hover:bg-white/[0.01] transition-colors group">
+                  <div className="flex min-w-0 flex-1 gap-4 sm:contents">
+                  <div className="w-12 h-12 shrink-0 rounded-xl bg-cyber-black border border-white/10 flex items-center justify-center group-hover:border-neon-cyan/30 transition-colors">
                     <MessageSquare className="w-6 h-6 text-zinc-700 group-hover:text-neon-cyan transition-colors" />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-1">
-                      <h3 className="text-sm font-black text-white uppercase italic tracking-tight">{forum.name}</h3>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-1">
+                      <h3 className="text-sm font-black text-white uppercase italic tracking-tight break-words">{forum.name}</h3>
                       {forum.is_hidden === 1 && (
                         <span className="flex items-center gap-1 text-[8px] font-black text-neon-pink uppercase tracking-widest px-1.5 py-0.5 bg-neon-pink/10 border border-neon-pink/20 rounded">
                           <EyeOff className="w-2 h-2" /> Hidden
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-zinc-500 line-clamp-1">{forum.description}</p>
-                    <div className="flex items-center gap-4 mt-3">
+                    <p className="text-xs text-zinc-500 line-clamp-2 sm:line-clamp-1 break-words">{forum.description}</p>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3">
                       <div className="flex items-center gap-1.5 text-[9px] font-black text-zinc-600 uppercase tracking-widest">
                         <Shield className="w-3 h-3 text-neon-cyan/50" /> {forum.min_role_to_thread} Access
                       </div>
@@ -197,10 +200,12 @@ const AdminSectorsPage: React.FC = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  </div>
+                  <div className="flex items-center gap-2 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                     <button 
                       onClick={() => setEditingForum(forum)}
-                      className="p-2 text-zinc-500 hover:text-white transition-colors"
+                      aria-label={`Edit forum ${forum.name}`}
+                      className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-white transition-colors"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
@@ -208,7 +213,8 @@ const AdminSectorsPage: React.FC = () => {
                       onClick={() => {
                         setConfirmDelete({ type: 'forum', id: forum.id, name: forum.name });
                       }}
-                      className="p-2 text-zinc-500 hover:text-neon-pink transition-colors"
+                      aria-label={`Delete forum ${forum.name}`}
+                      className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-neon-pink transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -240,7 +246,7 @@ const AdminSectorsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Initialize Sector</h3>
               <div className="space-y-6">
@@ -254,7 +260,7 @@ const AdminSectorsPage: React.FC = () => {
                     onChange={(e) => setNewCategoryName(e.target.value)}
                   />
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setIsAddingCategory(false)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
                   <button 
                     onClick={() => createCategoryMutation.mutate(newCategoryName)}
@@ -279,7 +285,7 @@ const AdminSectorsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Edit Sector</h3>
               <div className="space-y-6">
@@ -301,7 +307,7 @@ const AdminSectorsPage: React.FC = () => {
                     onChange={(e) => setEditingCategory({ ...editingCategory, display_order: parseInt(e.target.value) })}
                   />
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setEditingCategory(null)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
                   <button 
                     onClick={() => updateCategoryMutation.mutate(editingCategory)}
@@ -326,7 +332,7 @@ const AdminSectorsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Add New Forum</h3>
               <div className="space-y-6">
@@ -348,7 +354,7 @@ const AdminSectorsPage: React.FC = () => {
                     onChange={(e) => setNewForum({ ...newForum, description: e.target.value })}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Min Role</label>
                     <select 
@@ -371,7 +377,7 @@ const AdminSectorsPage: React.FC = () => {
                     />
                   </div>
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setAddingForumToCategory(null)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
                   <button 
                     onClick={() => createForumMutation.mutate({ ...newForum, category_id: addingForumToCategory })}
@@ -396,7 +402,7 @@ const AdminSectorsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-lg bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Edit Forum</h3>
               <div className="space-y-6">
@@ -418,7 +424,7 @@ const AdminSectorsPage: React.FC = () => {
                     onChange={(e) => setEditingForum({ ...editingForum, description: e.target.value })}
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Min Role</label>
                     <select 
@@ -453,7 +459,7 @@ const AdminSectorsPage: React.FC = () => {
                     <div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all ${editingForum.is_hidden === 1 ? 'right-1' : 'left-1'}`} />
                   </button>
                 </div>
-                <div className="flex gap-4 pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-4">
                   <button onClick={() => setEditingForum(null)} className="flex-1 px-6 py-3 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Cancel</button>
                   <button 
                     onClick={() => updateForumMutation.mutate(editingForum)}
@@ -477,7 +483,7 @@ const AdminSectorsPage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-pink/30 rounded-3xl p-8 relative z-10 overflow-hidden"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-pink/30 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-neon-pink to-transparent opacity-50" />
               
@@ -494,7 +500,7 @@ const AdminSectorsPage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex gap-4 w-full pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full pt-4">
                   <button 
                     onClick={() => setConfirmDelete(null)}
                     className="flex-1 px-6 py-4 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all"

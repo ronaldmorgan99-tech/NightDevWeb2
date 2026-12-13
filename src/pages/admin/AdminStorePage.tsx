@@ -79,30 +79,30 @@ const AdminStorePage: React.FC = () => {
   const safeProducts = Array.isArray(products) ? products : [];
 
   return (
-    <div className="space-y-12">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-4">Black <span className="text-neon-cyan neon-glow-cyan">Market</span></h1>
-          <p className="text-zinc-500 font-medium uppercase tracking-widest text-xs">Manage Contraband // Inventory Control Protocols</p>
+    <div className="space-y-8 lg:space-y-12">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-white italic tracking-tighter uppercase leading-none mb-3 sm:mb-4 break-words">Black <span className="text-neon-cyan neon-glow-cyan">Market</span></h1>
+          <p className="text-zinc-500 font-medium uppercase tracking-wide sm:tracking-widest text-[11px] sm:text-xs">Manage Contraband // Inventory Control Protocols</p>
         </div>
         <button 
           onClick={() => setIsAdding(true)}
-          className="cyber-button cyber-button-primary px-8 py-4 flex items-center gap-3"
+          className="cyber-button cyber-button-primary w-full lg:w-auto justify-center px-8 py-4 flex items-center gap-3 max-lg:min-h-11"
         >
           <Plus className="w-5 h-5" />
           <span className="text-xs">List New Asset</span>
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 lg:gap-8">
         {safeProducts.map((product) => (
           <motion.div 
             key={product.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="cyber-card border-white/5 p-6 group flex gap-6"
+            className="cyber-card border-white/5 p-4 sm:p-6 group flex flex-col sm:flex-row gap-4 sm:gap-6"
           >
-            <div className="w-32 h-32 rounded-2xl bg-cyber-black border border-white/10 overflow-hidden flex-shrink-0 relative">
+            <div className="w-full h-40 sm:w-32 sm:h-32 rounded-2xl bg-cyber-black border border-white/10 overflow-hidden shrink-0 relative">
               {product.image_url ? (
                 <img src={product.image_url} alt={product.name} className="w-full h-full object-cover" referrerPolicy="no-referrer" />
               ) : (
@@ -115,30 +115,32 @@ const AdminStorePage: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex-1 flex flex-col justify-between">
+            <div className="flex-1 min-w-0 flex flex-col justify-between gap-4">
               <div>
-                <div className="flex items-start justify-between">
-                  <h3 className="text-xl font-black text-white uppercase italic tracking-tight">{product.name}</h3>
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="text-lg sm:text-xl font-black text-white uppercase italic tracking-tight break-words min-w-0">{product.name}</h3>
+                  <div className="flex items-center gap-1 shrink-0 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                     <button 
                       onClick={() => setEditingProduct(product)}
-                      className="p-2 text-zinc-500 hover:text-white transition-colors"
+                      aria-label={`Edit ${product.name}`}
+                      className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-white transition-colors"
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button 
                       onClick={() => setConfirmDelete(product)}
-                      className="p-2 text-zinc-500 hover:text-neon-pink transition-colors"
+                      aria-label={`Delete ${product.name}`}
+                      className="inline-flex max-lg:h-11 max-lg:w-11 items-center justify-center p-2 text-zinc-500 hover:text-neon-pink transition-colors"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
-                <p className="text-xs text-zinc-500 line-clamp-2 mt-1">{product.description}</p>
+                <p className="text-xs text-zinc-500 line-clamp-2 mt-1 break-words">{product.description}</p>
               </div>
 
-              <div className="flex items-center justify-between mt-4">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 mt-4">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                   <div className="flex items-center gap-1.5">
                     <DollarSign className="w-3 h-3 text-neon-cyan" />
                     <span className="text-lg font-black text-white italic">{Number(product.price || 0).toFixed(2)}</span>
@@ -149,7 +151,7 @@ const AdminStorePage: React.FC = () => {
                     {product.stock === -1 ? 'Unlimited' : `${product.stock} Units`}
                   </div>
                 </div>
-                <span className="text-[10px] font-mono text-zinc-700 uppercase tracking-widest">ID: {product.id}</span>
+                <span className="text-[10px] font-mono text-zinc-700 uppercase tracking-widest shrink-0">ID: {product.id}</span>
               </div>
             </div>
           </motion.div>
@@ -171,10 +173,10 @@ const AdminStorePage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-2xl bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">List Asset</h3>
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Asset Name</label>
@@ -250,7 +252,7 @@ const AdminStorePage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-4 pt-8">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-6 sm:pt-8">
                 <button onClick={() => setIsAdding(false)} className="flex-1 px-6 py-4 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Abort</button>
                 <button 
                   onClick={() => createMutation.mutate(newProduct)}
@@ -274,10 +276,10 @@ const AdminStorePage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="w-full max-w-2xl bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-8 relative z-10"
+              className="w-full max-w-2xl max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-cyan/20 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <h3 className="text-2xl font-black text-white uppercase italic tracking-tighter mb-6">Modify Asset</h3>
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
                 <div className="space-y-6">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Asset Name</label>
@@ -353,7 +355,7 @@ const AdminStorePage: React.FC = () => {
                   </div>
                 </div>
               </div>
-              <div className="flex gap-4 pt-8">
+              <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-6 sm:pt-8">
                 <button onClick={() => setEditingProduct(null)} className="flex-1 px-6 py-4 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all">Abort</button>
                 <button 
                   onClick={() => updateMutation.mutate(editingProduct)}
@@ -377,7 +379,7 @@ const AdminStorePage: React.FC = () => {
               initial={{ opacity: 0, scale: 0.9, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="w-full max-w-md bg-cyber-dark border border-neon-pink/30 rounded-3xl p-8 relative z-10 overflow-hidden"
+              className="w-full max-w-md max-h-[90dvh] overflow-y-auto bg-cyber-dark border border-neon-pink/30 rounded-3xl p-5 sm:p-8 relative z-10"
             >
               <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-neon-pink to-transparent opacity-50" />
               
@@ -394,7 +396,7 @@ const AdminStorePage: React.FC = () => {
                   </p>
                 </div>
 
-                <div className="flex gap-4 w-full pt-4">
+                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full pt-4">
                   <button 
                     onClick={() => setConfirmDelete(null)}
                     className="flex-1 px-6 py-4 border border-white/10 rounded-xl text-[10px] font-black uppercase tracking-widest text-zinc-500 hover:text-white hover:bg-white/5 transition-all"
